@@ -1,0 +1,4 @@
+[submodule "datasets"]
+	path = datasets
+	url = git@github.com:dhanarkusuma/ddi-qa-dataset.git
+	branch = main
