@@ -1,2 +1,3 @@
-def main() -> None:
-    print("Hello from evaluation-ddi-rag!")
+from evaluation_ddi_rag.cli import main
+
+__all__ = ["main"]
