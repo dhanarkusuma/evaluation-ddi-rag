@@ -11,20 +11,53 @@ from evaluation_ddi_rag.fetchers.positive import PositiveDDIFetcher
 class NegativeDDIFetcher:
     pos_fetcher: PositiveDDIFetcher
     candidate_pool: tuple[str, ...]
+    potential_positive_root_pairs: frozenset[tuple[str, str]]
+    potential_positive_parent_ins: frozenset[str]
+    exclude_potential_positive_in_nodes: bool = False
 
     @classmethod
     def from_positive_fetcher(
-        cls, pos_fetcher: PositiveDDIFetcher
+        cls,
+        pos_fetcher: PositiveDDIFetcher,
+        exclude_potential_positive_in_nodes: bool = False,
     ) -> NegativeDDIFetcher:
-        """Initialize NegativeDDIFetcher from PositiveDDIFetcher."""
+        """Initialize NegativeDDIFetcher from PositiveDDIFetcher with potential-positive IN subtraction."""
+        buffer = pos_fetcher.buffer
+
+        # 1. Base INs that have at least one active PIN DDI participant
+        potential_positive_parent_ins = frozenset(
+            pos_fetcher.root_in(u)
+            for u in pos_fetcher.active_ddi_nodes
+            if (
+                (concept := buffer.rxcui_to_substance_concept.get(u)) is not None
+                and concept.tty == "PIN"
+                and pos_fetcher.root_in(u) != u
+            )
+        )
+
+        # 2. Build root-projected potential-positive pair set (strictly for negative subtraction)
+        potential_positive_root_pairs = frozenset(
+            (min(ru, rv), max(ru, rv))
+            for u, v in buffer.ddi_loader.keys()
+            if (ru := pos_fetcher.root_in(u)) != (rv := pos_fetcher.root_in(v))
+        )
+
+        # 3. Build candidate pool (optionally excluding parent INs of active PINs)
+        pool_nodes = pos_fetcher.active_ddi_nodes
+        if exclude_potential_positive_in_nodes:
+            pool_nodes = pool_nodes - potential_positive_parent_ins
+
         # Sort in-vocabulary DDI nodes deterministically: highest degree first, then RxCUI
         sorted_candidates = sorted(
-            pos_fetcher.active_ddi_nodes,
+            pool_nodes,
             key=lambda cui: (-pos_fetcher.degree(cui), cui),
         )
         return cls(
             pos_fetcher=pos_fetcher,
             candidate_pool=tuple(sorted_candidates),
+            potential_positive_root_pairs=potential_positive_root_pairs,
+            potential_positive_parent_ins=potential_positive_parent_ins,
+            exclude_potential_positive_in_nodes=exclude_potential_positive_in_nodes,
         )
 
     def root_in(self, cui: str) -> str:
@@ -32,13 +65,14 @@ class NegativeDDIFetcher:
         return self.pos_fetcher.root_in(cui)
 
     def is_negative_pair(self, u: str, w: str) -> bool:
-        """Check if (u, w) is guaranteed non-interacting across all Cartesian family members.
+        """Check if (u, w) is guaranteed non-interacting under strict PIN ground truth.
 
         Executes in O(1) hash-table lookup time:
         1. Reject if u == w
         2. Reject if root_in(u) == root_in(w) (IN-PIN self-substance pairing)
-        3. Reject if (u, w) in ddi_loader
-        4. Reject if (root_in(u), root_in(w)) in projected_root_ddi_pairs
+        3. Reject if node-level exclusion is enabled and either node is a parent IN of an active PIN
+        4. Reject if (u, w) in ddi_loader
+        5. Reject if (root_in(u), root_in(w)) in potential_positive_root_pairs
         """
         if u == w:
             return False
@@ -48,12 +82,18 @@ class NegativeDDIFetcher:
         if root_u == root_w:
             return False
 
+        if self.exclude_potential_positive_in_nodes and (
+            u in self.potential_positive_parent_ins
+            or w in self.potential_positive_parent_ins
+        ):
+            return False
+
         pair_key = (min(u, w), max(u, w))
         if pair_key in self.pos_fetcher.buffer.ddi_loader:
             return False
 
         root_key = (min(root_u, root_w), max(root_u, root_w))
-        if root_key in self.pos_fetcher.projected_root_ddi_pairs:
+        if root_key in self.potential_positive_root_pairs:
             return False
 
         return True
