@@ -40,22 +40,22 @@ def test_brand_ref_concept_filters(knowledge_buffer: KnowledgeBuffer) -> None:
     assert summary["single_pin_brands"] == 1_204
 
     # Single-IN brands check
-    assert "Coumadin" in knowledge_buffer.brand_ref_concept.get("11289", [])
-    assert "Prilosec" in knowledge_buffer.brand_ref_concept.get("7646", [])
-    assert "Tylenol" in knowledge_buffer.brand_ref_concept.get("161", [])
-    assert "Advil" in knowledge_buffer.brand_ref_concept.get("5640", [])
+    assert "Coumadin" in knowledge_buffer.brand_ref_concept.get("11289", ())
+    assert "Prilosec" in knowledge_buffer.brand_ref_concept.get("7646", ())
+    assert "Tylenol" in knowledge_buffer.brand_ref_concept.get("161", ())
+    assert "Advil" in knowledge_buffer.brand_ref_concept.get("5640", ())
     assert knowledge_buffer.is_single_ingredient_brand("Tylenol")
     assert knowledge_buffer.is_single_ingredient_brand("Coumadin")
 
     # Single-PIN brand check
-    assert "Edarbi" in knowledge_buffer.brand_ref_concept.get("1091642", [])
+    assert "Edarbi" in knowledge_buffer.brand_ref_concept.get("1091642", ())
     assert knowledge_buffer.is_single_ingredient_brand("Edarbi")
 
     # Multi-substance homogeneous brand (Edarbyclor: azilsartan + chlorthalidone)
     # Indexed under both constituent INs and constituent PIN
-    assert "Edarbyclor" in knowledge_buffer.brand_ref_concept.get("1091643", [])  # azilsartan (IN)
-    assert "Edarbyclor" in knowledge_buffer.brand_ref_concept.get("2409", [])     # chlorthalidone (IN)
-    assert "Edarbyclor" in knowledge_buffer.brand_ref_concept.get("1091642", [])  # azilsartan medoxomil (PIN)
+    assert "Edarbyclor" in knowledge_buffer.brand_ref_concept.get("1091643", ())  # azilsartan (IN)
+    assert "Edarbyclor" in knowledge_buffer.brand_ref_concept.get("2409", ())     # chlorthalidone (IN)
+    assert "Edarbyclor" in knowledge_buffer.brand_ref_concept.get("1091642", ())  # azilsartan medoxomil (PIN)
     # But NOT a single-ingredient brand
     assert "Edarbyclor" not in knowledge_buffer.single_in_brands
     assert "Edarbyclor" not in knowledge_buffer.single_pin_brands
@@ -72,12 +72,12 @@ def test_product_ref_concept_coverage(knowledge_buffer: KnowledgeBuffer) -> None
 
     # Edarbyclor tablet product appears under constituent ingredients
     edarbyclor_prods_in = [
-        p for p in knowledge_buffer.product_ref_concept.get("1091643", []) if "Edarbyclor" in p
+        p for p in knowledge_buffer.product_ref_concept.get("1091643", ()) if "Edarbyclor" in p
     ]
     assert len(edarbyclor_prods_in) > 0
 
     edarbyclor_prods_pin = [
-        p for p in knowledge_buffer.product_ref_concept.get("1091642", []) if "Edarbyclor" in p
+        p for p in knowledge_buffer.product_ref_concept.get("1091642", ()) if "Edarbyclor" in p
     ]
     assert len(edarbyclor_prods_pin) > 0
 
@@ -143,3 +143,53 @@ def test_unknown_severity_retained(knowledge_buffer: KnowledgeBuffer) -> None:
     assert pair in knowledge_buffer.ddi_loader
     severities = [fact.severity for fact in knowledge_buffer.ddi_loader[pair]]
     assert "Unknown" in severities
+
+
+def test_knowledge_buffer_immutable_tuples_and_pure_rxnorm_ref(
+    knowledge_buffer: KnowledgeBuffer,
+) -> None:
+    """Verify REF tables store immutable tuples and precise_ref_concept preserves pure RxNorm fidelity."""
+    assert isinstance(knowledge_buffer.brand_ref_concept["11289"], tuple)
+    assert isinstance(knowledge_buffer.product_ref_concept["11289"], tuple)
+    assert isinstance(knowledge_buffer.precise_ref_concept["7646"], tuple)
+    assert isinstance(knowledge_buffer.synonym_ref_concept["11289"], tuple)
+    assert isinstance(knowledge_buffer.in_to_pin_rxcuis["7646"], tuple)
+
+    # Pure untouched RxNorm: precise_ref_concept has all 2,480 keys
+    assert len(knowledge_buffer.precise_ref_concept) == 2_480
+
+    # Retains both participating and non-participating PINs in pure RxNorm reference table
+    lower_om_pins = [p.lower() for p in knowledge_buffer.precise_ref_concept.get("7646", ())]
+    assert "omeprazole magnesium" in lower_om_pins
+
+    lower_trast_pins = [p.lower() for p in knowledge_buffer.precise_ref_concept.get("224905", ())]
+    assert "ado-trastuzumab emtansine" in lower_trast_pins
+    assert "trastuzumab deruxtecan" in lower_trast_pins
+
+
+def test_knowledge_buffer_surface_profile_and_pin_brand_isolation(
+    knowledge_buffer: KnowledgeBuffer,
+) -> None:
+    """Verify zero-copy get_surface_profile on KnowledgeBuffer with PIN brand isolation and no precise_ingredients."""
+    # 1. Canonical IN surface profile
+    prof_warfarin = knowledge_buffer.get_surface_profile("11289")
+    assert prof_warfarin.canonical_name == "warfarin"
+    assert prof_warfarin.tty == "IN"
+    assert prof_warfarin.root_in_rxcui == "11289"
+    assert "Coumadin" in prof_warfarin.brands
+    assert prof_warfarin.has_non_canonical
+    assert knowledge_buffer.has_non_canonical_surface("11289")
+
+    # precise_ingredients attribute removed from EntitySurfaceProfile in Phase 1
+    assert not hasattr(prof_warfarin, "precise_ingredients")
+
+    # 2. PIN surface profile
+    prof_pin = knowledge_buffer.get_surface_profile("1371041")
+    assert prof_pin.canonical_name == "ado-trastuzumab emtansine"
+    assert prof_pin.tty == "PIN"
+    assert prof_pin.root_in_rxcui == "224905"
+
+    # 3. PIN brand isolation: PIN 2468230 (Pfizer BNT162b2) must NOT inherit Moderna's Mnexspike from parent IN
+    prof_bnt = knowledge_buffer.get_surface_profile("2468230")
+    for b in prof_bnt.brands:
+        assert "Mnexspike" not in b

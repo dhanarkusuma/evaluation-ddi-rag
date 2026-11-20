@@ -84,12 +84,11 @@ class EntitySurfaceProfile:
     root_in_rxcui: str
     brands: tuple[str, ...]
     products: tuple[str, ...]
-    precise_ingredients: tuple[str, ...]
     synonyms: tuple[str, ...]
 
     @property
     def has_non_canonical(self) -> bool:
-        return bool(self.brands or self.products or self.precise_ingredients or self.synonyms)
+        return bool(self.brands or self.products or self.synonyms)
 
 
 @dataclass(frozen=True, slots=True)

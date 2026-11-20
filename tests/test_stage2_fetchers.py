@@ -1,91 +1,232 @@
 from __future__ import annotations
 
-import random
-import time
-
-from evaluation_ddi_rag.fetchers.negative import NegativeDDIFetcher
-from evaluation_ddi_rag.fetchers.positive import PositiveDDIFetcher
+from evaluation_ddi_rag.fetchers.ddi_fetcher import DDIFetcher
+from evaluation_ddi_rag.loaders.buffer import KnowledgeBuffer
 
 
-def test_positive_fetcher_in_pin_interaction(pos_fetcher: PositiveDDIFetcher) -> None:
-    """Verify pos_builder.get_ddi('16681', '1000112') returns the IN–PIN
-
+def test_in_pin_interaction(ddi_fetcher: DDIFetcher) -> None:
+    """Verify ddi_fetcher.get_ddi('16681', '1000112') returns the IN–PIN
     interaction between acarbose (IN) and medroxyprogesterone acetate (PIN).
     """
-    ddi_facts = pos_fetcher.get_ddi("16681", "1000112")
+    ddi_facts = ddi_fetcher.get_ddi("16681", "1000112")
     assert len(ddi_facts) > 0
     severities = [f.severity for f in ddi_facts]
     assert "Moderate" in severities
-    assert pos_fetcher.get_pair_type("16681", "1000112") == "IN-PIN"
+    assert ddi_fetcher.get_pair_type("16681", "1000112") == "IN-PIN"
 
 
-def test_positive_fetcher_parent_in_resolution(pos_fetcher: PositiveDDIFetcher) -> None:
-    """Verify pos_builder.get_ddi resolves omeprazole magnesium / Prilosec (PIN/Brand)
-
+def test_parent_in_resolution(ddi_fetcher: DDIFetcher) -> None:
+    """Verify ddi_fetcher.get_ddi resolves omeprazole magnesium / Prilosec (PIN/Brand)
     + warfarin (IN: 11289) via parent IN omeprazole (7646).
     """
     # 203345: Prilosec brand CUI; 236486: omeprazole magnesium PIN CUI
     for cui in ("203345", "236486"):
-        ddi_facts = pos_fetcher.get_ddi(cui, "11289")
+        ddi_facts = ddi_fetcher.get_ddi(cui, "11289")
         assert len(ddi_facts) > 0, f"Expected interaction for cui {cui} with 11289"
         severities = [f.severity for f in ddi_facts]
         assert "Moderate" in severities
 
 
-def test_negative_fetcher_same_root_rejection(neg_fetcher: NegativeDDIFetcher) -> None:
-    """Verify neg_builder.is_negative_pair rejects pairing same root IN drugs
-
+def test_same_root_rejection(ddi_fetcher: DDIFetcher) -> None:
+    """Verify ddi_fetcher.is_non_interacting_pair rejects pairing same root IN drugs
     (e.g., omeprazole 7646 vs omeprazole magnesium 236486 / Prilosec 203345).
     """
     for cui in ("203345", "236486"):
-        assert not neg_fetcher.is_negative_pair("7646", cui)
-        assert not neg_fetcher.is_negative_pair(cui, "7646")
+        assert not ddi_fetcher.is_non_interacting_pair("7646", cui)
+        assert not ddi_fetcher.is_non_interacting_pair(cui, "7646")
 
 
-def test_negative_fetcher_family_member_rejection(neg_fetcher: NegativeDDIFetcher) -> None:
-    """Verify neg_builder.is_negative_pair rejects pairs where an IN/PIN family member
-
+def test_family_member_rejection(ddi_fetcher: DDIFetcher) -> None:
+    """Verify ddi_fetcher.is_non_interacting_pair rejects pairs where an IN/PIN family member
     interacts (e.g., omeprazole magnesium / Prilosec vs warfarin).
     """
     for cui in ("203345", "236486"):
-        assert not neg_fetcher.is_negative_pair(cui, "11289")
-        assert not neg_fetcher.is_negative_pair("11289", cui)
+        assert not ddi_fetcher.is_non_interacting_pair(cui, "11289")
+        assert not ddi_fetcher.is_non_interacting_pair("11289", cui)
 
 
-def test_negative_fetcher_unknown_severity_rejection(neg_fetcher: NegativeDDIFetcher) -> None:
-    """Verify neg_builder.is_negative_pair('161', '7646') (acetaminophen vs.
-
-    omeprazole, which has 'Unknown' severity in DDInter) is False ('Unknown' never treated as negative).
+def test_unknown_severity_rejection(ddi_fetcher: DDIFetcher) -> None:
+    """Verify ddi_fetcher.is_non_interacting_pair('161', '7646') (acetaminophen vs.
+    omeprazole, which has 'Unknown' severity in DDInter) is False ('Unknown' never treated as non-interacting).
     """
-    assert not neg_fetcher.is_negative_pair("161", "7646")
-    assert not neg_fetcher.is_negative_pair("7646", "161")
+    assert not ddi_fetcher.is_non_interacting_pair("161", "7646")
+    assert not ddi_fetcher.is_non_interacting_pair("7646", "161")
 
 
-def test_negative_fetcher_sampling_performance_and_correctness(neg_fetcher: NegativeDDIFetcher) -> None:
-    """Verify 100% of pairs and triplets returned by sample_hard_negative_2hop_pairs
+def test_no_upward_pin_to_in_projection_in_fetcher(
+    ddi_fetcher: DDIFetcher,
+) -> None:
+    """Verify DDIFetcher enforces strict PIN ground truth with zero upward projection."""
+    # 1. projected_root_ddi_pairs removed from DDIFetcher
+    assert not hasattr(ddi_fetcher, "projected_root_ddi_pairs")
 
-    and sample_safe_triplets pass is_negative_pair in < 1 second.
-    """
-    rng = random.Random(42)
+    # 2. ado-trastuzumab emtansine (PIN: 1371041) interacts with paroxetine (IN: 32937),
+    # but parent IN trastuzumab (224905) has ZERO interaction with paroxetine in DDInter 2.0
+    pin_facts = ddi_fetcher.get_ddi("1371041", "32937")
+    assert len(pin_facts) > 0
+    in_facts = ddi_fetcher.get_ddi("224905", "32937")
+    assert in_facts == []
 
-    # 1. 2-hop hard negative pairs
-    t0 = time.perf_counter()
-    pairs = neg_fetcher.sample_hard_negative_2hop_pairs(count=100, rng=rng, require_rich_surface=True)
-    t1 = time.perf_counter()
-    assert len(pairs) == 100
-    assert (t1 - t0) < 1.0, f"2-hop sampling took {t1 - t0:.4f}s, expected < 1s"
-    for u, w in pairs:
-        assert neg_fetcher.is_negative_pair(u, w)
-        assert u != w
+    # 3. isosorbide mononitrate (PIN: 28004) interacts with ibuprofen (IN: 5640),
+    # but parent IN isosorbide (6057) has ZERO interaction with ibuprofen
+    pin_facts2 = ddi_fetcher.get_ddi("28004", "5640")
+    assert len(pin_facts2) > 0
+    in_facts2 = ddi_fetcher.get_ddi("6057", "5640")
+    assert in_facts2 == []
 
-    # 2. Safe triplets
-    t0 = time.perf_counter()
-    triplets = neg_fetcher.sample_safe_triplets(count=100, rng=rng, require_rich_surface=True)
-    t1 = time.perf_counter()
-    assert len(triplets) == 100
-    assert (t1 - t0) < 1.0, f"Triplet sampling took {t1 - t0:.4f}s, expected < 1s"
-    for u, v, w in triplets:
-        assert neg_fetcher.is_negative_pair(u, v)
-        assert neg_fetcher.is_negative_pair(v, w)
-        assert neg_fetcher.is_negative_pair(u, w)
-        assert len({u, v, w}) == 3
+    # 4. acarbose (IN: 16681) interacts with medroxyprogesterone acetate (PIN: 1000112),
+    # but base IN medroxyprogesterone (6691) has ZERO interaction with acarbose
+    pin_facts3 = ddi_fetcher.get_ddi("16681", "1000112")
+    assert len(pin_facts3) > 0
+    in_facts3 = ddi_fetcher.get_ddi("16681", "6691")
+    assert in_facts3 == []
+
+
+def test_non_interacting_pair_exclusion_zones_and_strategy_n2(
+    knowledge_buffer: KnowledgeBuffer,
+    ddi_fetcher: DDIFetcher,
+) -> None:
+    """Verify DDIFetcher subtracts potential-positive IN pairs into the Exclusion Zone."""
+    # 1. Potential-positive IN pairs sit in the Exclusion Zone:
+    # get_ddi == [] (not positive) AND is_non_interacting_pair == False (not non-interacting)!
+    assert ddi_fetcher.get_ddi("224905", "32937") == []
+    assert not ddi_fetcher.is_non_interacting_pair("224905", "32937")
+
+    assert ddi_fetcher.get_ddi("6057", "5640") == []
+    assert not ddi_fetcher.is_non_interacting_pair("6057", "5640")
+
+    assert ddi_fetcher.get_ddi("16681", "6691") == []
+    assert not ddi_fetcher.is_non_interacting_pair("16681", "6691")
+
+    # 2. Sibling PIN shadow is also excluded from non-interacting
+    # trastuzumab deruxtecan (PIN: 2267582) vs paroxetine (IN: 32937)
+    assert ddi_fetcher.get_ddi("2267582", "32937") == []
+    assert not ddi_fetcher.is_non_interacting_pair("2267582", "32937")
+
+    # 3. Downward potential-positive exclusion:
+    # hydrocortisone (5492) interacts with temazepam (10355).
+    # hydrocortisone butyrate (PIN: 103468) does NOT have an interaction with temazepam in DDInter,
+    # so it must be excluded from non-interacting pairs rather than marked guaranteed safe.
+    assert len(ddi_fetcher.get_ddi("5492", "10355")) > 0
+    assert ddi_fetcher.get_ddi("103468", "10355") == []
+    assert not ddi_fetcher.is_non_interacting_pair("103468", "10355")
+
+    # 4. Verify potential_positive_parent_ins structure
+    assert len(ddi_fetcher.potential_positive_parent_ins) == 50
+    active_parents = {"5492", "224905", "8703", "1552337", "6057", "1797118"}
+    assert active_parents.issubset(ddi_fetcher.potential_positive_parent_ins)
+
+    # 5. Verify Strategy N2 (exclude_potential_positive_ins=True)
+    fetcher_n2 = DDIFetcher.from_buffer(
+        knowledge_buffer, exclude_potential_positive_ins=True
+    )
+    for p_in in active_parents:
+        assert p_in not in fetcher_n2.get_participant_substances()
+        # Substance-level rejection in is_non_interacting_pair
+        assert not fetcher_n2.is_non_interacting_pair(p_in, "161")
+
+
+def test_active_pin_no_downward_parent_in_leakage(
+    ddi_fetcher: DDIFetcher,
+) -> None:
+    """Verify participating PIN substances are isolated from downward parent IN interaction leakage."""
+    # hydrocortisone (5492) interacts with temazepam (10355), but hydrocortisone butyrate (103468) does not
+    assert len(ddi_fetcher.get_ddi("5492", "10355")) > 0
+    assert ddi_fetcher.get_ddi("103468", "10355") == []
+
+    # hydrocortisone (5492) has Major interaction with ciprofloxacin (2551),
+    # but hydrocortisone butyrate (103468) retains its exact Unknown severity (not overwritten)
+    pin_cipro = ddi_fetcher.get_ddi("103468", "2551")
+    assert {f.severity for f in pin_cipro} == {"Unknown"}
+    par_cipro = ddi_fetcher.get_ddi("5492", "2551")
+    assert {f.severity for f in par_cipro} == {"Major"}
+
+    # Warfarin interacts with ado-trastuzumab emtansine with severity Major,
+    # whereas warfarin interacts with parent trastuzumab with severity Moderate.
+    pin_facts = ddi_fetcher.get_ddi("1371041", "11289")
+    assert any(f.severity == "Major" for f in pin_facts)
+
+    parent_facts = ddi_fetcher.get_ddi("224905", "11289")
+    assert any(f.severity == "Moderate" for f in parent_facts)
+    assert all(f.severity != "Major" for f in parent_facts)
+
+
+def test_fetcher_substance_pools_and_separation(
+    knowledge_buffer: KnowledgeBuffer,
+    ddi_fetcher: DDIFetcher,
+) -> None:
+    """Verify strict separation, disjointness, and counts of participant and non-participant substances."""
+    # 1. Participant pool
+    assert len(ddi_fetcher.ddi_participants) == 1_606
+    assert len(ddi_fetcher.get_participant_substances()) == 1_606
+
+    # 2. Non-participant pool
+    non_participants = ddi_fetcher.get_non_participant_substances()
+    assert len(non_participants) == 16_771
+    expected_non_participants = (
+        knowledge_buffer.substance_loader - ddi_fetcher.ddi_participants
+    )
+    assert non_participants == expected_non_participants
+
+    # 3. Strict disjointness invariant: participant ∩ non_participant = ∅
+    assert ddi_fetcher.ddi_participants.isdisjoint(non_participants)
+
+    # 4. Strategy N2 (exclude_potential_positive_ins=True)
+    fetcher_n2 = DDIFetcher.from_buffer(
+        knowledge_buffer, exclude_potential_positive_ins=True
+    )
+    assert len(fetcher_n2.get_participant_substances()) == 1_600  # -6 active parent INs
+    assert len(fetcher_n2.get_non_participant_substances()) == 16_727  # -44 non-active parent INs
+    assert fetcher_n2.get_participant_substances().isdisjoint(
+        fetcher_n2.get_non_participant_substances()
+    )
+
+    # 5. Legacy negative sampling properties and aliases removed
+    assert not hasattr(ddi_fetcher, "candidate_pool")
+    assert not hasattr(ddi_fetcher, "pure_negative_pool")
+    assert not hasattr(ddi_fetcher, "is_negative_pair")
+
+
+def test_fetcher_lookup_table_api_and_no_graph_aliases(
+    ddi_fetcher: DDIFetcher,
+) -> None:
+    """Verify lookup-table API methods, immutability, and ensure legacy graph-analogy symbols are removed."""
+    # DDIFetcher lookup-table methods
+    all_pairs = ddi_fetcher.iter_ddi_pairs()
+    assert len(all_pairs) == 133_455
+
+    warfarin_partners = ddi_fetcher.get_interacting_partners("11289")
+    assert isinstance(warfarin_partners, frozenset)
+    assert len(warfarin_partners) > 0
+    assert ddi_fetcher.interaction_count("11289") == len(warfarin_partners)
+    assert "7646" in warfarin_partners  # omeprazole
+    assert ddi_fetcher.partner_lookup["11289"] == warfarin_partners
+
+    # Vocabulary and participant helpers
+    assert ddi_fetcher.is_in_vocabulary("11289")
+    assert ddi_fetcher.is_ddi_participant("11289")
+    assert ddi_fetcher.is_in_vocabulary("236486")  # omeprazole magnesium in vocab
+    assert not ddi_fetcher.is_ddi_participant("236486")  # but not a DDInter participant
+    assert "236486" in ddi_fetcher.get_non_participant_substances()
+
+    # Compact pin_projected_root_pairs (3,925 pairs replacing 133,235)
+    assert len(ddi_fetcher.pin_projected_root_pairs) == 3_925
+    assert not hasattr(ddi_fetcher, "potential_positive_root_pairs")
+
+    # REF decoupling: DDIFetcher has zero surface profile attributes
+    assert not hasattr(ddi_fetcher, "surface_profiles")
+    assert not hasattr(ddi_fetcher, "get_surface_profile")
+
+    # Legacy graph attributes/methods removed from DDIFetcher
+    for legacy_attr in (
+        "adj",
+        "active_ddi_nodes",
+        "iter_edges",
+        "neighbors",
+        "degree",
+        "exclude_potential_positive_in_nodes",
+        "sample_hard_negative_2hop_pairs",
+    ):
+        assert not hasattr(
+            ddi_fetcher, legacy_attr
+        ), f"Unexpected graph symbol: {legacy_attr}"
