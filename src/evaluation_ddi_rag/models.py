@@ -16,6 +16,67 @@ class CategorySeverity:
 
 
 @dataclass(frozen=True, slots=True)
+class DDIParticipant:
+    """Represents a drug participant in an unresolved DDI record."""
+
+    ddinter_id: str
+    drug_name: str
+    rxcui: str | None
+
+    @property
+    def is_resolved(self) -> bool:
+        return self.rxcui is not None
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "ddinter_id": self.ddinter_id,
+            "drug_name": self.drug_name,
+            "rxcui": self.rxcui,
+            "is_resolved": self.is_resolved,
+        }
+
+
+@dataclass(frozen=True, slots=True)
+class UnresolvedDDIPair:
+    """Represents an interaction pair containing at least one unresolved participant."""
+
+    participant_a: DDIParticipant
+    participant_b: DDIParticipant
+    category_severities: tuple[CategorySeverity, ...]
+
+    @property
+    def pair_key(self) -> tuple[str, str]:
+        """Canonical tuple key ordered by DDInterID."""
+        ida, idb = self.participant_a.ddinter_id, self.participant_b.ddinter_id
+        return (ida, idb) if ida < idb else (idb, ida)
+
+    @property
+    def name_key(self) -> tuple[str, str]:
+        """Canonical tuple key ordered by lowercased drug name."""
+        na, nb = (
+            self.participant_a.drug_name.lower(),
+            self.participant_b.drug_name.lower(),
+        )
+        return (na, nb) if na < nb else (nb, na)
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "participant_a": self.participant_a.to_dict(),
+            "participant_b": self.participant_b.to_dict(),
+            "category_severities": [
+                {
+                    "source_code": cs.source_code,
+                    "category": cs.category,
+                    "severity": cs.severity,
+                }
+                for cs in self.category_severities
+            ],
+            "pair_key": list(self.pair_key),
+            "name_key": list(self.name_key),
+        }
+
+
+@dataclass(frozen=True, slots=True)
 class EntitySurfaceProfile:
     rxcui: str
     canonical_name: str

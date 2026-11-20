@@ -6,7 +6,7 @@ from evaluation_ddi_rag.config import DatasetConfig
 from evaluation_ddi_rag.loaders.concepts import load_reference_concepts
 from evaluation_ddi_rag.loaders.ddi import load_ddi_dataset
 from evaluation_ddi_rag.loaders.resolver import SubstanceConcept, load_resolver_buffer
-from evaluation_ddi_rag.models import CategorySeverity
+from evaluation_ddi_rag.models import CategorySeverity, UnresolvedDDIPair
 
 
 @dataclass(frozen=True, slots=True)
@@ -17,6 +17,7 @@ class KnowledgeBuffer:
 
     # ddi positive & ddi negative requirement
     ddi_loader: dict[tuple[str, str], list[CategorySeverity]]
+    unresolved_ddi_loader: dict[tuple[str, str], UnresolvedDDIPair]
     substance_loader: set[str]
 
     # surface_form requirement
@@ -28,10 +29,24 @@ class KnowledgeBuffer:
     synonym_ref_concept: dict[str, list[str]]
     single_in_brands: set[str]
     single_pin_brands: set[str]
+    homogeneous_brands: set[str]
     pin_to_in_rxcui: dict[str, str]
     in_to_pin_rxcuis: dict[str, list[str]]
     resolved_ddi_rows: int
+    unresolved_ddi_rows: int
     total_raw_ddi_rows: int
+
+    @property
+    def unique_unresolved_pairs(self) -> int:
+        return len(self.unresolved_ddi_loader)
+
+    @property
+    def unique_ddi_pairs(self) -> int:
+        return len(self.ddi_loader)
+
+    def is_single_ingredient_brand(self, brand: str) -> bool:
+        """Check if brand is a single-ingredient brand (1-to-1 formulation)."""
+        return brand in self.single_in_brands or brand in self.single_pin_brands
 
     @classmethod
     def from_config(cls, config: DatasetConfig) -> KnowledgeBuffer:
@@ -70,11 +85,14 @@ class KnowledgeBuffer:
             product_ref_concept=concepts_result.product_ref_concept,
             single_in_brands=concepts_result.single_in_brands,
             single_pin_brands=concepts_result.single_pin_brands,
+            homogeneous_brands=concepts_result.homogeneous_brands,
             ddi_loader=ddi_result.ddi_loader,
+            unresolved_ddi_loader=ddi_result.unresolved_ddi_loader,
             rxcui_to_substance_concept=resolver_result.rxcui_to_substance_concept,
             pin_to_in_rxcui=full_pin_to_in,
             in_to_pin_rxcuis=resolver_result.in_to_pin_rxcuis,
             resolved_ddi_rows=ddi_result.resolved_rows,
+            unresolved_ddi_rows=ddi_result.unresolved_rows,
             total_raw_ddi_rows=ddi_result.total_raw_rows,
         )
 
@@ -114,10 +132,15 @@ class KnowledgeBuffer:
             "in_substances": in_substances,
             "pin_substances": pin_substances,
             "total_substances": total_substances,
+            "homogeneous_brands": len(self.homogeneous_brands),
             "single_in_brands": len(self.single_in_brands),
             "single_pin_brands": len(self.single_pin_brands),
             "resolved_ddi_rows": self.resolved_ddi_rows,
+            "unresolved_ddi_rows": self.unresolved_ddi_rows,
+            "total_raw_ddi_rows": self.total_raw_ddi_rows,
             "unique_ddi_pairs": len(self.ddi_loader),
+            "unique_unresolved_ddi_pairs": len(self.unresolved_ddi_loader),
+            "unique_unresolved_pairs": len(self.unresolved_ddi_loader),
             "in_in_pairs": in_in_pairs,
             "in_pin_pairs": in_pin_pairs,
             "pin_pin_pairs": pin_pin_pairs,

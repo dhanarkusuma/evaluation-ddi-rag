@@ -65,7 +65,23 @@ def test_cli_summary_json(capsys: pytest.CaptureFixture[str]) -> None:
     assert summary["in_substances"] == 14718
     assert summary["pin_substances"] == 3659
     assert summary["total_substances"] == 18377
+    assert summary["homogeneous_brands"] == 5104
     assert summary["unique_ddi_pairs"] == 133455
+    assert summary["unresolved_ddi_rows"] == 38137
+    assert summary["unique_unresolved_ddi_pairs"] == 26780
+    assert summary["total_raw_ddi_rows"] == 222383
+
+
+def test_cli_summary_ascii(capsys: pytest.CaptureFixture[str]) -> None:
+    """Verify summary command outputs ASCII report table with unresolved metrics."""
+    with pytest.raises(SystemExit) as exc:
+        main(["summary"])
+    assert exc.value.code == 0
+    captured = capsys.readouterr()
+    assert "KnowledgeBuffer Summary Statistics" in captured.out
+    assert "Homogeneous Brands" in captured.out
+    assert "DDInter Unresolved Rows" in captured.out
+    assert "DDInter Unresolved Unique Pairs" in captured.out
 
 
 def test_cli_summary_missing_env(tmp_path: Path) -> None:

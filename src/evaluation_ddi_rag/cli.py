@@ -68,6 +68,7 @@ def cmd_summary(args: argparse.Namespace) -> int:
         ("Canonical Ingredients (IN)", summary_data["in_substances"]),
         ("Precise Ingredients (PIN)", summary_data["pin_substances"]),
         ("Total Active Substances (IN + PIN)", summary_data["total_substances"]),
+        ("Homogeneous Brands", summary_data["homogeneous_brands"]),
         ("Single-Ingredient Brands (IN)", summary_data["single_in_brands"]),
         ("Single-Ingredient Brands (PIN)", summary_data["single_pin_brands"]),
         ("DDInter Resolved Rows", summary_data["resolved_ddi_rows"]),
@@ -75,6 +76,9 @@ def cmd_summary(args: argparse.Namespace) -> int:
         ("  - IN ↔ IN Pairs", summary_data["in_in_pairs"]),
         ("  - IN ↔ PIN Pairs", summary_data["in_pin_pairs"]),
         ("  - PIN ↔ PIN Pairs", summary_data["pin_pin_pairs"]),
+        ("DDInter Unresolved Rows", summary_data["unresolved_ddi_rows"]),
+        ("DDInter Unresolved Unique Pairs", summary_data["unique_unresolved_ddi_pairs"]),
+        ("DDInter Total Raw Rows", summary_data["total_raw_ddi_rows"]),
         ("Load Time (seconds)", f"{t1 - t0:.2f}s"),
     ]
 

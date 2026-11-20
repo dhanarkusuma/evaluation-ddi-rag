@@ -14,6 +14,7 @@ class ReferenceConceptsResult:
     single_in_brands: set[str]
     single_pin_brands: set[str]
     brand_rxcui_to_in: dict[str, str]
+    homogeneous_brands: set[str]
 
 
 def load_precise_ref_concept(precise_ingredients_path: Path) -> dict[str, list[str]]:
@@ -41,25 +42,34 @@ def load_precise_ref_concept(precise_ingredients_path: Path) -> dict[str, list[s
 def load_brand_and_product_ref_concepts(
     brand_products_path: Path,
 ) -> tuple[
-    dict[str, list[str]], dict[str, list[str]], set[str], set[str], dict[str, str]
+    dict[str, list[str]],
+    dict[str, list[str]],
+    set[str],
+    set[str],
+    dict[str, str],
+    set[str],
 ]:
     """Load brand_ref_concept and product_ref_concept for IN and PIN keys.
 
     Brand Filter:
-      - Single-IN: all products under brand share the exact same single IN ingredient.
-      - Single-PIN: brand is single-IN AND all products share the exact same single PIN.
+      - All homogeneous brands (where all products under that brand share the exact same
+        active ingredient formulation) are indexed under each of their constituent IN and PIN keys.
+      - Tracks single_in_brands (len(in_set) == 1) and single_pin_brands (single_in_brands and len(pin_set) == 1)
+        for 1-to-1 surface replacement prioritization.
+      - Tracks all homogeneous_brands.
 
     Product Filter:
-      - Indexed under IN rxcui if product has len(ingredients) == 1.
-      - Indexed under PIN rxcui if product has len(ingredients) == 1 and len(precise_ingredients) == 1.
+      - Every product row in rx_norm_brand_products.csv is indexed under all of its constituent
+        active ingredients (IN) and precise ingredients (PIN) without single-substance restriction.
 
     Returns:
-      (brand_ref_concept, product_ref_concept, single_in_brands, single_pin_brands, brand_rxcui_to_in)
+      (brand_ref_concept, product_ref_concept, single_in_brands, single_pin_brands, brand_rxcui_to_in, homogeneous_brands)
     """
     brand_ref_concept: dict[str, list[str]] = {}
     product_ref_concept: dict[str, list[str]] = {}
     single_in_brands: set[str] = set()
     single_pin_brands: set[str] = set()
+    homogeneous_brands: set[str] = set()
     brand_rxcui_to_in: dict[str, str] = {}
 
     # mapping between `brand_name` with its product's compositions
@@ -72,6 +82,7 @@ def load_brand_and_product_ref_concepts(
     product_cui_in_sets: dict[str, str] = {}
 
     seen_products: dict[str, set[str]] = {}
+    seen_brands: dict[str, set[str]] = {}
 
     with open(brand_products_path, "r", encoding="utf-8") as f:
         reader = csv.DictReader(f)
@@ -110,49 +121,55 @@ def load_brand_and_product_ref_concepts(
             if brand_cui:
                 brand_cui_in_sets.setdefault(brand_cui, set()).add(in_cuis)
 
-            # Product indexing
             if len(in_cuis) == 1:
                 in_cui = next(iter(in_cuis))
                 if product_cui:
                     product_cui_in_sets[product_cui] = in_cui
 
+            # Product indexing: all products under all constituent IN and PIN keys
+            for in_cui in in_cuis:
                 p_seen = seen_products.setdefault(in_cui, set())
                 if product_name.lower() not in p_seen:
                     p_seen.add(product_name.lower())
                     product_ref_concept.setdefault(in_cui, []).append(product_name)
 
-                if len(pin_cuis) == 1:
-                    pin_cui = next(iter(pin_cuis))
-                    pin_p_seen = seen_products.setdefault(pin_cui, set())
-                    if product_name.lower() not in pin_p_seen:
-                        pin_p_seen.add(product_name.lower())
-                        product_ref_concept.setdefault(pin_cui, []).append(product_name)
+            for pin_cui in pin_cuis:
+                p_seen = seen_products.setdefault(pin_cui, set())
+                if product_name.lower() not in p_seen:
+                    p_seen.add(product_name.lower())
+                    product_ref_concept.setdefault(pin_cui, []).append(product_name)
 
-    # Brand indexing
-    # 1. Single-IN brands (exactly 4,034)
-    seen_brands: dict[str, set[str]] = {}
+    # Brand indexing:
+    # 1. Homogeneous IN brands: all products under brand share the exact same IN formulation
     for brand_name, in_sets in brand_in_sets.items():
         if len(in_sets) == 1:
-            single_in_set = next(iter(in_sets))
-            if len(single_in_set) == 1:
+            homogeneous_brands.add(brand_name)
+            in_set = next(iter(in_sets))
+            if len(in_set) == 1:
                 single_in_brands.add(brand_name)
-                in_cui = next(iter(single_in_set))
+                # Check for single-PIN brand: brand is single-IN and all products share exact same single PIN
+                pin_sets = brand_pin_sets.get(brand_name, set())
+                if len(pin_sets) == 1:
+                    pin_set = next(iter(pin_sets))
+                    if len(pin_set) == 1:
+                        single_pin_brands.add(brand_name)
+
+            for in_cui in in_set:
                 b_seen = seen_brands.setdefault(in_cui, set())
                 if brand_name.lower() not in b_seen:
                     b_seen.add(brand_name.lower())
                     brand_ref_concept.setdefault(in_cui, []).append(brand_name)
 
-                # 2. Single-PIN brands (must also be single-IN brand, exactly 1,204)
-                pin_sets = brand_pin_sets.get(brand_name, set())
-                if len(pin_sets) == 1:
-                    single_pin_set = next(iter(pin_sets))
-                    if len(single_pin_set) == 1:
-                        single_pin_brands.add(brand_name)
-                        pin_cui = next(iter(single_pin_set))
-                        pin_b_seen = seen_brands.setdefault(pin_cui, set())
-                        if brand_name.lower() not in pin_b_seen:
-                            pin_b_seen.add(brand_name.lower())
-                            brand_ref_concept.setdefault(pin_cui, []).append(brand_name)
+    # 2. Homogeneous PIN brands: all products under brand share the exact same non-empty PIN formulation
+    for brand_name, pin_sets in brand_pin_sets.items():
+        if len(pin_sets) == 1:
+            pin_set = next(iter(pin_sets))
+            if pin_set:
+                for pin_cui in pin_set:
+                    b_seen = seen_brands.setdefault(pin_cui, set())
+                    if brand_name.lower() not in b_seen:
+                        b_seen.add(brand_name.lower())
+                        brand_ref_concept.setdefault(pin_cui, []).append(brand_name)
 
     # Populate brand_rxcui_to_in for homogeneous single-IN brands
     for b_cui, in_sets in brand_cui_in_sets.items():
@@ -168,6 +185,7 @@ def load_brand_and_product_ref_concepts(
         single_in_brands,
         single_pin_brands,
         brand_rxcui_to_in,
+        homogeneous_brands,
     )
 
 
@@ -183,6 +201,7 @@ def load_reference_concepts(
         single_in_brands,
         single_pin_brands,
         brand_rxcui_to_in,
+        homogeneous_brands,
     ) = load_brand_and_product_ref_concepts(brand_products_path)
     return ReferenceConceptsResult(
         precise_ref_concept=precise_ref,
@@ -191,4 +210,5 @@ def load_reference_concepts(
         single_in_brands=single_in_brands,
         single_pin_brands=single_pin_brands,
         brand_rxcui_to_in=brand_rxcui_to_in,
+        homogeneous_brands=homogeneous_brands,
     )
