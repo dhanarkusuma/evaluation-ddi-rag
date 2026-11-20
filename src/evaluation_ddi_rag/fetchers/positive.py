@@ -7,66 +7,65 @@ from evaluation_ddi_rag.loaders.buffer import KnowledgeBuffer
 from evaluation_ddi_rag.models import (
     CategorySeverity,
     EntitySurfaceProfile,
-    SubstanceTTY,
 )
 
 
 @dataclass(frozen=True, slots=True)
 class PositiveDDIFetcher:
     buffer: KnowledgeBuffer
-    adj: dict[str, set[str]]
+    partner_lookup: dict[str, set[str]]
     surface_profiles: dict[str, EntitySurfaceProfile]
-    active_ddi_nodes: set[str]
+    ddi_participants: set[str]
 
     @classmethod
     def from_buffer(cls, buffer: KnowledgeBuffer) -> PositiveDDIFetcher:
-        """Initialize PositiveDDIFetcher from loaded KnowledgeBuffer."""
-        adj: dict[str, set[str]] = {}
-        active_ddi_nodes: set[str] = set()
+        """Initialize PositiveDDIFetcher lookup tables from loaded KnowledgeBuffer."""
+        partner_lookup: dict[str, set[str]] = {}
+        ddi_participants: set[str] = set()
 
-        def _root_in(cui: str) -> str:
-            return buffer.pin_to_in_rxcui.get(cui, cui)
+        def _root_in(rxcui: str) -> str:
+            return buffer.pin_to_in_rxcui.get(rxcui, rxcui)
 
-        for u, v in buffer.ddi_loader.keys():
-            active_ddi_nodes.add(u)
-            active_ddi_nodes.add(v)
-            adj.setdefault(u, set()).add(v)
-            adj.setdefault(v, set()).add(u)
+        for rxcui_a, rxcui_b in buffer.ddi_loader.keys():
+            ddi_participants.add(rxcui_a)
+            ddi_participants.add(rxcui_b)
+            partner_lookup.setdefault(rxcui_a, set()).add(rxcui_b)
+            partner_lookup.setdefault(rxcui_b, set()).add(rxcui_a)
 
-        # Build surface profiles for every active DDI node
+        # Build surface profile lookup table for every DDI participant
         surface_profiles: dict[str, EntitySurfaceProfile] = {}
-        for u in active_ddi_nodes:
-            substance_concept = buffer.rxcui_to_substance_concept.get(u)
+        for rxcui in ddi_participants:
+            substance_concept = buffer.rxcui_to_substance_concept.get(rxcui)
 
             tty = substance_concept.tty if substance_concept is not None else "IN"
             canonical_name = (
                 substance_concept.name if substance_concept is not None else ""
             )
-            root_cui = _root_in(u)
+            root_cui = _root_in(rxcui)
 
             if tty == "IN":
-                brands = tuple(buffer.brand_ref_concept.get(u, []))
-                products = tuple(buffer.product_ref_concept.get(u, []))
-                active_pin_names = {
+                brands = tuple(buffer.brand_ref_concept.get(rxcui, []))
+                products = tuple(buffer.product_ref_concept.get(rxcui, []))
+                participant_pin_names = {
                     buffer.rxcui_to_substance_concept[p].name.lower()
-                    for p in buffer.in_to_pin_rxcuis.get(u, [])
-                    if p in active_ddi_nodes and p in buffer.rxcui_to_substance_concept
+                    for p in buffer.in_to_pin_rxcuis.get(rxcui, [])
+                    if p in ddi_participants and p in buffer.rxcui_to_substance_concept
                 }
                 precise_ingredients = tuple(
                     p
-                    for p in buffer.precise_ref_concept.get(u, [])
-                    if p.lower() not in active_pin_names
+                    for p in buffer.precise_ref_concept.get(rxcui, [])
+                    if p.lower() not in participant_pin_names
                 )
-                synonyms = tuple(buffer.synonym_ref_concept.get(u, []))
-            else:  # PIN node
+                synonyms = tuple(buffer.synonym_ref_concept.get(rxcui, []))
+            else:  # PIN substance
                 # PIN-specific brands only; no fallback to parent IN brands to prevent brand leakage
-                brands = tuple(buffer.brand_ref_concept.get(u, []))
-                products = tuple(buffer.product_ref_concept.get(u, []))
+                brands = tuple(buffer.brand_ref_concept.get(rxcui, []))
+                products = tuple(buffer.product_ref_concept.get(rxcui, []))
                 precise_ingredients = ()
-                synonyms = tuple(buffer.synonym_ref_concept.get(u, []))
+                synonyms = tuple(buffer.synonym_ref_concept.get(rxcui, []))
 
-            surface_profiles[u] = EntitySurfaceProfile(
-                rxcui=u,
+            surface_profiles[rxcui] = EntitySurfaceProfile(
+                rxcui=rxcui,
                 canonical_name=canonical_name,
                 tty=tty,
                 root_in_rxcui=root_cui,
@@ -78,118 +77,121 @@ class PositiveDDIFetcher:
 
         return cls(
             buffer=buffer,
-            adj=adj,
+            partner_lookup=partner_lookup,
             surface_profiles=surface_profiles,
-            active_ddi_nodes=active_ddi_nodes,
+            ddi_participants=ddi_participants,
         )
 
-    def root_in(self, cui: str) -> str:
+    def root_in(self, rxcui: str) -> str:
         """Return canonical root IN RxCUI for given substance."""
-        return self.buffer.pin_to_in_rxcui.get(cui, cui)
+        return self.buffer.pin_to_in_rxcui.get(rxcui, rxcui)
 
-    def _effective_lookup_cui(self, cui: str) -> str:
-        """Return canonical lookup CUI for DDI resolution.
+    def _effective_lookup_cui(self, rxcui: str) -> str:
+        """Return canonical lookup RxCUI for DDI pair resolution.
 
-        Active DDI nodes (all 1,554 INs and 52 PINs in DDInter 2.0)
+        Active DDI participants (all 1,554 INs and 52 PINs in DDInter 2.0)
         always resolve strictly to themselves (never projected to parent IN).
-        Non-active entities (Brands, Products, non-active salt PINs)
+        Non-participant entities (Brands, Products, non-participating salt PINs)
         resolve to parent IN.
         """
-        if cui in self.active_ddi_nodes:
-            return cui
-        return self.root_in(cui)
+        if rxcui in self.ddi_participants:
+            return rxcui
+        return self.root_in(rxcui)
 
-    def get_ddi(self, u: str, v: str) -> list[CategorySeverity]:
-        """Fetch interaction facts between substance u and v.
+    def get_ddi(self, rxcui_a: str, rxcui_b: str) -> list[CategorySeverity]:
+        """Fetch interaction facts between substance rxcui_a and rxcui_b.
 
-        1. Exact match first (IN-IN, IN-PIN, PIN-PIN).
-        2. Non-active entity resolution (e.g. Brand/Product or non-active PIN)
-           to parent IN. Active PIN nodes are strictly isolated and never projected.
+        1. Exact pair lookup first (IN-IN, IN-PIN, PIN-PIN).
+        2. Non-participant entity resolution (e.g. Brand/Product or non-participating PIN)
+           to parent IN. Participating PIN substances are strictly isolated and never projected.
         """
-        if u == v:
+        if rxcui_a == rxcui_b:
             return []
 
-        pair_key = (min(u, v), max(u, v))
+        pair_key = (min(rxcui_a, rxcui_b), max(rxcui_a, rxcui_b))
         if pair_key in self.buffer.ddi_loader:
             return self.buffer.ddi_loader[pair_key]
 
-        eu = self._effective_lookup_cui(u)
-        ev = self._effective_lookup_cui(v)
-        if eu != ev and (eu != u or ev != v):
-            resolved_pair = (min(eu, ev), max(eu, ev))
+        resolved_a = self._effective_lookup_cui(rxcui_a)
+        resolved_b = self._effective_lookup_cui(rxcui_b)
+        if resolved_a != resolved_b and (resolved_a != rxcui_a or resolved_b != rxcui_b):
+            resolved_pair = (min(resolved_a, resolved_b), max(resolved_a, resolved_b))
             if resolved_pair in self.buffer.ddi_loader:
                 return self.buffer.ddi_loader[resolved_pair]
 
         return []
 
-    def get_pair_type(self, u: str, v: str) -> Literal["IN-IN", "IN-PIN", "PIN-PIN"]:
-        """Return substance pair topology type."""
-        concept_u = self.buffer.rxcui_to_substance_concept.get(u)
-        concept_v = self.buffer.rxcui_to_substance_concept.get(v)
+    def get_pair_type(
+        self, rxcui_a: str, rxcui_b: str
+    ) -> Literal["IN-IN", "IN-PIN", "PIN-PIN"]:
+        """Return substance pair classification ('IN-IN', 'IN-PIN', or 'PIN-PIN')."""
+        concept_a = self.buffer.rxcui_to_substance_concept.get(rxcui_a)
+        concept_b = self.buffer.rxcui_to_substance_concept.get(rxcui_b)
 
-        tty_u = concept_u.tty if concept_u is not None else "IN"
-        tty_v = concept_v.tty if concept_v is not None else "IN"
-        if tty_u == "IN" and tty_v == "IN":
+        tty_a = concept_a.tty if concept_a is not None else "IN"
+        tty_b = concept_b.tty if concept_b is not None else "IN"
+        if tty_a == "IN" and tty_b == "IN":
             return "IN-IN"
-        if tty_u == "PIN" and tty_v == "PIN":
+        if tty_a == "PIN" and tty_b == "PIN":
             return "PIN-PIN"
         return "IN-PIN"
 
-    def iter_edges(self, require_rich_surface: bool = False) -> list[tuple[str, str]]:
-        """Iterate over all active DDI pairs, optionally filtering to rich surface forms."""
-        edges = sorted(self.buffer.ddi_loader.keys())
+    def iter_ddi_pairs(self, require_rich_surface: bool = False) -> list[tuple[str, str]]:
+        """Iterate over all canonical DDI pairs, optionally filtering to rich surface forms."""
+        pairs = sorted(self.buffer.ddi_loader.keys())
         if not require_rich_surface:
-            return edges
+            return pairs
 
-        rich_edges: list[tuple[str, str]] = []
-        for u, v in edges:
-            prof_u = self.surface_profiles.get(u)
-            prof_v = self.surface_profiles.get(v)
+        rich_pairs: list[tuple[str, str]] = []
+        for rxcui_a, rxcui_b in pairs:
+            prof_a = self.surface_profiles.get(rxcui_a)
+            prof_b = self.surface_profiles.get(rxcui_b)
             if (
-                prof_u
-                and prof_v
-                and prof_u.has_non_canonical
-                and prof_v.has_non_canonical
+                prof_a
+                and prof_b
+                and prof_a.has_non_canonical
+                and prof_b.has_non_canonical
             ):
-                rich_edges.append((u, v))
-        return rich_edges
+                rich_pairs.append((rxcui_a, rxcui_b))
+        return rich_pairs
 
-    def neighbors(self, u: str) -> set[str]:
-        """Return set of interacting neighbors for node u."""
-        return self.adj.get(u, set())
+    def get_interacting_partners(self, rxcui: str) -> set[str]:
+        """Return set of interacting partner RxCUIs from the partner lookup table."""
+        return self.partner_lookup.get(rxcui, set())
 
-    def degree(self, u: str) -> int:
-        """Return degree of node u in DDI graph."""
-        return len(self.adj.get(u, set()))
+    def interaction_count(self, rxcui: str) -> int:
+        """Return number of distinct interacting partners for rxcui in the DDI lookup table."""
+        return len(self.partner_lookup.get(rxcui, set()))
 
-    def get_surface_profile(self, u: str) -> EntitySurfaceProfile:
-        """Return surface form profile for substance u."""
-        if u in self.surface_profiles:
-            return self.surface_profiles[u]
-        # Fallback profile for in-vocab nodes not in DDI graph
-        concept = self.buffer.rxcui_to_substance_concept.get(u)
+    def get_surface_profile(self, rxcui: str) -> EntitySurfaceProfile:
+        """Return surface form profile for substance rxcui."""
+        if rxcui in self.surface_profiles:
+            return self.surface_profiles[rxcui]
+        # Fallback profile for in-vocabulary substances not in the DDI lookup table
+        concept = self.buffer.rxcui_to_substance_concept.get(rxcui)
 
         tty = concept.tty if concept is not None else "IN"
         canonical_name = concept.name if concept is not None else ""
-        root_cui = self.root_in(u)
-        brands = tuple(self.buffer.brand_ref_concept.get(u, []))
-        products = tuple(self.buffer.product_ref_concept.get(u, []))
+        root_cui = self.root_in(rxcui)
+        brands = tuple(self.buffer.brand_ref_concept.get(rxcui, []))
+        products = tuple(self.buffer.product_ref_concept.get(rxcui, []))
         if tty == "IN":
-            active_pin_names = {
+            participant_pin_names = {
                 self.buffer.rxcui_to_substance_concept[p].name.lower()
-                for p in self.buffer.in_to_pin_rxcuis.get(u, [])
-                if p in self.active_ddi_nodes and p in self.buffer.rxcui_to_substance_concept
+                for p in self.buffer.in_to_pin_rxcuis.get(rxcui, [])
+                if p in self.ddi_participants
+                and p in self.buffer.rxcui_to_substance_concept
             }
             pin_names = tuple(
                 p
-                for p in self.buffer.precise_ref_concept.get(u, [])
-                if p.lower() not in active_pin_names
+                for p in self.buffer.precise_ref_concept.get(rxcui, [])
+                if p.lower() not in participant_pin_names
             )
         else:
             pin_names = ()
-        syns = tuple(self.buffer.synonym_ref_concept.get(u, []))
+        syns = tuple(self.buffer.synonym_ref_concept.get(rxcui, []))
         return EntitySurfaceProfile(
-            rxcui=u,
+            rxcui=rxcui,
             canonical_name=canonical_name,
             tty=tty,
             root_in_rxcui=root_cui,
