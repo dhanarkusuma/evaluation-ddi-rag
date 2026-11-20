@@ -2,8 +2,7 @@ from __future__ import annotations
 
 import pytest
 from evaluation_ddi_rag.config import DatasetConfig
-from evaluation_ddi_rag.fetchers.negative import NegativeDDIFetcher
-from evaluation_ddi_rag.fetchers.positive import PositiveDDIFetcher
+from evaluation_ddi_rag.fetchers.ddi_fetcher import DDIFetcher
 from evaluation_ddi_rag.loaders.buffer import KnowledgeBuffer
 
 
@@ -18,10 +17,5 @@ def knowledge_buffer(dataset_config: DatasetConfig) -> KnowledgeBuffer:
 
 
 @pytest.fixture(scope="session")
-def pos_fetcher(knowledge_buffer: KnowledgeBuffer) -> PositiveDDIFetcher:
-    return PositiveDDIFetcher.from_buffer(knowledge_buffer)
-
-
-@pytest.fixture(scope="session")
-def neg_fetcher(pos_fetcher: PositiveDDIFetcher) -> NegativeDDIFetcher:
-    return NegativeDDIFetcher.from_positive_fetcher(pos_fetcher)
+def ddi_fetcher(knowledge_buffer: KnowledgeBuffer) -> DDIFetcher:
+    return DDIFetcher.from_buffer(knowledge_buffer)
