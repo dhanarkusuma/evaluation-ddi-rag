@@ -6,7 +6,11 @@ from evaluation_ddi_rag.config import DatasetConfig
 from evaluation_ddi_rag.loaders.concepts import load_reference_concepts
 from evaluation_ddi_rag.loaders.ddi import load_ddi_dataset
 from evaluation_ddi_rag.loaders.resolver import SubstanceConcept, load_resolver_buffer
-from evaluation_ddi_rag.models import CategorySeverity, UnresolvedDDIPair
+from evaluation_ddi_rag.models import (
+    CategorySeverity,
+    EntitySurfaceProfile,
+    UnresolvedDDIPair,
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -20,18 +24,18 @@ class KnowledgeBuffer:
     unresolved_ddi_loader: dict[tuple[str, str], UnresolvedDDIPair]
     substance_loader: set[str]
 
-    # surface_form requirement
-    brand_ref_concept: dict[str, list[str]]
-    product_ref_concept: dict[str, list[str]]
-    precise_ref_concept: dict[str, list[str]]
+    # surface_form requirement (immutable tuples)
+    brand_ref_concept: dict[str, tuple[str, ...]]
+    product_ref_concept: dict[str, tuple[str, ...]]
+    precise_ref_concept: dict[str, tuple[str, ...]]
 
     rxcui_to_substance_concept: dict[str, SubstanceConcept]
-    synonym_ref_concept: dict[str, list[str]]
+    synonym_ref_concept: dict[str, tuple[str, ...]]
     single_in_brands: set[str]
     single_pin_brands: set[str]
     homogeneous_brands: set[str]
     pin_to_in_rxcui: dict[str, str]
-    in_to_pin_rxcuis: dict[str, list[str]]
+    in_to_pin_rxcuis: dict[str, tuple[str, ...]]
     resolved_ddi_rows: int
     unresolved_ddi_rows: int
     total_raw_ddi_rows: int
@@ -47,6 +51,34 @@ class KnowledgeBuffer:
     def is_single_ingredient_brand(self, brand: str) -> bool:
         """Check if brand is a single-ingredient brand (1-to-1 formulation)."""
         return brand in self.single_in_brands or brand in self.single_pin_brands
+
+    def get_surface_profile(self, rxcui: str) -> EntitySurfaceProfile:
+        """Return an immutable EntitySurfaceProfile directly from REF tables (zero-copy).
+
+        Uses brand_ref_concept, product_ref_concept, and synonym_ref_concept only.
+        precise_ref_concept is intentionally excluded in Phase 1 (deferred to Phase 2).
+        """
+        concept = self.rxcui_to_substance_concept.get(rxcui)
+        tty = concept.tty if concept is not None else "IN"
+        canonical_name = concept.name if concept is not None else ""
+        root_cui = self.pin_to_in_rxcui.get(rxcui, rxcui)
+        return EntitySurfaceProfile(
+            rxcui=rxcui,
+            canonical_name=canonical_name,
+            tty=tty,
+            root_in_rxcui=root_cui,
+            brands=self.brand_ref_concept.get(rxcui, ()),
+            products=self.product_ref_concept.get(rxcui, ()),
+            synonyms=self.synonym_ref_concept.get(rxcui, ()),
+        )
+
+    def has_non_canonical_surface(self, rxcui: str) -> bool:
+        """Return True iff rxcui has at least one Brand, Product, or Synonym surface form."""
+        return bool(
+            self.brand_ref_concept.get(rxcui)
+            or self.product_ref_concept.get(rxcui)
+            or self.synonym_ref_concept.get(rxcui)
+        )
 
     @classmethod
     def from_config(cls, config: DatasetConfig) -> KnowledgeBuffer:
@@ -75,14 +107,31 @@ class KnowledgeBuffer:
         for cui, in_cui in concepts_result.brand_rxcui_to_in.items():
             full_pin_to_in.setdefault(cui, in_cui)
 
+        # Convert mutable lists to immutable tuples for true immutability and zero-copy slicing
+        brand_ref_concept = {
+            k: tuple(v) for k, v in concepts_result.brand_ref_concept.items()
+        }
+        product_ref_concept = {
+            k: tuple(v) for k, v in concepts_result.product_ref_concept.items()
+        }
+        precise_ref_concept = {
+            k: tuple(v) for k, v in concepts_result.precise_ref_concept.items()
+        }
+        synonym_ref_concept = {
+            k: tuple(v) for k, v in resolver_result.synonym_ref_concept.items()
+        }
+        in_to_pin_rxcuis = {
+            k: tuple(v) for k, v in resolver_result.in_to_pin_rxcuis.items()
+        }
+
         return cls(
             substance_loader=resolver_result.substance_loader,
             rxcui_substance_resolver=resolver_result.rxcui_substance_resolver,
             synonym_ref_loader=resolver_result.synonym_ref_loader,
-            synonym_ref_concept=resolver_result.synonym_ref_concept,
-            precise_ref_concept=concepts_result.precise_ref_concept,
-            brand_ref_concept=concepts_result.brand_ref_concept,
-            product_ref_concept=concepts_result.product_ref_concept,
+            synonym_ref_concept=synonym_ref_concept,
+            precise_ref_concept=precise_ref_concept,
+            brand_ref_concept=brand_ref_concept,
+            product_ref_concept=product_ref_concept,
             single_in_brands=concepts_result.single_in_brands,
             single_pin_brands=concepts_result.single_pin_brands,
             homogeneous_brands=concepts_result.homogeneous_brands,
@@ -90,7 +139,7 @@ class KnowledgeBuffer:
             unresolved_ddi_loader=ddi_result.unresolved_ddi_loader,
             rxcui_to_substance_concept=resolver_result.rxcui_to_substance_concept,
             pin_to_in_rxcui=full_pin_to_in,
-            in_to_pin_rxcuis=resolver_result.in_to_pin_rxcuis,
+            in_to_pin_rxcuis=in_to_pin_rxcuis,
             resolved_ddi_rows=ddi_result.resolved_rows,
             unresolved_ddi_rows=ddi_result.unresolved_rows,
             total_raw_ddi_rows=ddi_result.total_raw_rows,

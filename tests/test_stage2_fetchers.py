@@ -34,9 +34,6 @@ def test_same_root_rejection(ddi_fetcher: DDIFetcher) -> None:
     for cui in ("203345", "236486"):
         assert not ddi_fetcher.is_non_interacting_pair("7646", cui)
         assert not ddi_fetcher.is_non_interacting_pair(cui, "7646")
-        # Also verify backward-compatible alias
-        assert not ddi_fetcher.is_negative_pair("7646", cui)
-        assert not ddi_fetcher.is_negative_pair(cui, "7646")
 
 
 def test_family_member_rejection(ddi_fetcher: DDIFetcher) -> None:
@@ -124,7 +121,7 @@ def test_non_interacting_pair_exclusion_zones_and_strategy_n2(
         knowledge_buffer, exclude_potential_positive_ins=True
     )
     for p_in in active_parents:
-        assert p_in not in fetcher_n2.candidate_pool
+        assert p_in not in fetcher_n2.get_participant_substances()
         # Substance-level rejection in is_non_interacting_pair
         assert not fetcher_n2.is_non_interacting_pair(p_in, "161")
 
@@ -154,36 +151,6 @@ def test_active_pin_no_downward_parent_in_leakage(
     assert all(f.severity != "Major" for f in parent_facts)
 
 
-def test_surface_profile_canonical_name_and_pin_isolation(
-    ddi_fetcher: DDIFetcher,
-) -> None:
-    """Verify canonical_name bug fix and surface form isolation between parent IN and participating PIN."""
-    # 1. canonical_name contains drug name, not tty string ('IN' / 'PIN')
-    prof_warfarin = ddi_fetcher.get_surface_profile("11289")
-    assert prof_warfarin.canonical_name == "warfarin"
-    assert prof_warfarin.tty == "IN"
-
-    prof_pin = ddi_fetcher.get_surface_profile("1371041")
-    assert prof_pin.canonical_name == "ado-trastuzumab emtansine"
-    assert prof_pin.tty == "PIN"
-
-    # 2. PIN brand isolation: PIN 2468230 (Pfizer BNT162b2) must NOT inherit Moderna's Mnexspike from parent IN
-    prof_bnt = ddi_fetcher.get_surface_profile("2468230")
-    for b in prof_bnt.brands:
-        assert "Mnexspike" not in b
-
-    # 3. Parent IN alias isolation: trastuzumab (224905) must NOT list participating PINs as precise_ingredients
-    prof_trastuzumab = ddi_fetcher.get_surface_profile("224905")
-    lower_pins = [p.lower() for p in prof_trastuzumab.precise_ingredients]
-    assert "ado-trastuzumab emtansine" not in lower_pins
-    assert "trastuzumab deruxtecan" not in lower_pins
-
-    # 4. Non-participating salt PINs (e.g. omeprazole magnesium for omeprazole 7646) remain valid surface forms
-    prof_omeprazole = ddi_fetcher.get_surface_profile("7646")
-    lower_om_pins = [p.lower() for p in prof_omeprazole.precise_ingredients]
-    assert "omeprazole magnesium" in lower_om_pins
-
-
 def test_fetcher_substance_pools_and_separation(
     knowledge_buffer: KnowledgeBuffer,
     ddi_fetcher: DDIFetcher,
@@ -191,8 +158,7 @@ def test_fetcher_substance_pools_and_separation(
     """Verify strict separation, disjointness, and counts of participant and non-participant substances."""
     # 1. Participant pool
     assert len(ddi_fetcher.ddi_participants) == 1_606
-    assert len(ddi_fetcher.candidate_pool) == 1_606
-    assert set(ddi_fetcher.candidate_pool) == ddi_fetcher.ddi_participants
+    assert len(ddi_fetcher.get_participant_substances()) == 1_606
 
     # 2. Non-participant pool
     non_participants = ddi_fetcher.get_non_participant_substances()
@@ -201,43 +167,36 @@ def test_fetcher_substance_pools_and_separation(
         knowledge_buffer.substance_loader - ddi_fetcher.ddi_participants
     )
     assert non_participants == expected_non_participants
-    assert len(ddi_fetcher.pure_negative_pool) == 16_771
-    assert set(ddi_fetcher.pure_negative_pool) == expected_non_participants
 
     # 3. Strict disjointness invariant: participant ∩ non_participant = ∅
     assert ddi_fetcher.ddi_participants.isdisjoint(non_participants)
-    assert set(ddi_fetcher.candidate_pool).isdisjoint(
-        set(ddi_fetcher.pure_negative_pool)
-    )
 
-    # 4. Deterministic ordering: pure_negative_pool is sorted canonically by RxCUI
-    assert ddi_fetcher.pure_negative_pool == tuple(
-        sorted(ddi_fetcher.pure_negative_pool)
-    )
-
-    # 5. Strategy N2 (exclude_potential_positive_ins=True)
+    # 4. Strategy N2 (exclude_potential_positive_ins=True)
     fetcher_n2 = DDIFetcher.from_buffer(
         knowledge_buffer, exclude_potential_positive_ins=True
     )
-    assert len(fetcher_n2.candidate_pool) == 1_600  # -6 active parent INs
-    assert len(fetcher_n2.pure_negative_pool) == 16_727  # -44 non-active parent INs
-    assert set(fetcher_n2.candidate_pool).isdisjoint(
-        set(fetcher_n2.pure_negative_pool)
+    assert len(fetcher_n2.get_participant_substances()) == 1_600  # -6 active parent INs
+    assert len(fetcher_n2.get_non_participant_substances()) == 16_727  # -44 non-active parent INs
+    assert fetcher_n2.get_participant_substances().isdisjoint(
+        fetcher_n2.get_non_participant_substances()
     )
+
+    # 5. Legacy negative sampling properties and aliases removed
+    assert not hasattr(ddi_fetcher, "candidate_pool")
+    assert not hasattr(ddi_fetcher, "pure_negative_pool")
+    assert not hasattr(ddi_fetcher, "is_negative_pair")
 
 
 def test_fetcher_lookup_table_api_and_no_graph_aliases(
     ddi_fetcher: DDIFetcher,
 ) -> None:
-    """Verify lookup-table API methods and ensure legacy graph-analogy symbols are removed."""
+    """Verify lookup-table API methods, immutability, and ensure legacy graph-analogy symbols are removed."""
     # DDIFetcher lookup-table methods
-    all_pairs = ddi_fetcher.iter_ddi_pairs(require_rich_surface=False)
+    all_pairs = ddi_fetcher.iter_ddi_pairs()
     assert len(all_pairs) == 133_455
 
-    rich_pairs = ddi_fetcher.iter_ddi_pairs(require_rich_surface=True)
-    assert 0 < len(rich_pairs) <= len(all_pairs)
-
     warfarin_partners = ddi_fetcher.get_interacting_partners("11289")
+    assert isinstance(warfarin_partners, frozenset)
     assert len(warfarin_partners) > 0
     assert ddi_fetcher.interaction_count("11289") == len(warfarin_partners)
     assert "7646" in warfarin_partners  # omeprazole
@@ -249,6 +208,14 @@ def test_fetcher_lookup_table_api_and_no_graph_aliases(
     assert ddi_fetcher.is_in_vocabulary("236486")  # omeprazole magnesium in vocab
     assert not ddi_fetcher.is_ddi_participant("236486")  # but not a DDInter participant
     assert "236486" in ddi_fetcher.get_non_participant_substances()
+
+    # Compact pin_projected_root_pairs (3,925 pairs replacing 133,235)
+    assert len(ddi_fetcher.pin_projected_root_pairs) == 3_925
+    assert not hasattr(ddi_fetcher, "potential_positive_root_pairs")
+
+    # REF decoupling: DDIFetcher has zero surface profile attributes
+    assert not hasattr(ddi_fetcher, "surface_profiles")
+    assert not hasattr(ddi_fetcher, "get_surface_profile")
 
     # Legacy graph attributes/methods removed from DDIFetcher
     for legacy_attr in (
