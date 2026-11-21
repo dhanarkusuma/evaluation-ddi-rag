@@ -3,7 +3,6 @@ from __future__ import annotations
 import collections
 import itertools
 import random
-from typing import Sequence
 
 from evaluation_ddi_rag.fetchers.ddi_fetcher import DDIFetcher
 from evaluation_ddi_rag.stages.models import SampledGroup, SamplingConfig
@@ -273,8 +272,7 @@ class ChainedInteractionSampler:
                             )
                             if p not in (a, b)
                             and self._is_eligible_substance(p)
-                            and entity_counts[p]
-                            < self.config.max_entity_appearances
+                            and entity_counts[p] < self.config.max_entity_appearances
                         ]
                         if not partners_c:
                             continue
@@ -303,9 +301,7 @@ class ChainedInteractionSampler:
                                     pair = (min(x, y), max(x, y))
                                     if self.ddi_fetcher.get_ddi(x, y):
                                         interacting_list.append(pair)
-                                    elif self.ddi_fetcher.is_non_interacting_pair(
-                                        x, y
-                                    ):
+                                    elif self.ddi_fetcher.is_non_interacting_pair(x, y):
                                         non_interacting_list.append(pair)
                                     else:
                                         ambiguous = True
@@ -317,10 +313,7 @@ class ChainedInteractionSampler:
                                 continue
 
                             # Must satisfy partition invariant (6 pairs total)
-                            if (
-                                len(interacting_list) + len(non_interacting_list)
-                                != 6
-                            ):
+                            if len(interacting_list) + len(non_interacting_list) != 6:
                                 continue
 
                             # Must have at least 3 interacting pairs forming a connected structure
@@ -334,9 +327,7 @@ class ChainedInteractionSampler:
                             entities = tuple(
                                 sorted(
                                     [
-                                        self.surface_assigner.assign_canonical(
-                                            x
-                                        )
+                                        self.surface_assigner.assign_canonical(x)
                                         for x in quad_list
                                     ],
                                     key=lambda e: e.canonical_name,
@@ -349,9 +340,7 @@ class ChainedInteractionSampler:
                                     sampling_type="chained_interaction",
                                     topology="chain_4",
                                     entities=entities,
-                                    interacting_pairs=tuple(
-                                        sorted(interacting_list)
-                                    ),
+                                    interacting_pairs=tuple(sorted(interacting_list)),
                                     non_interacting_pairs=tuple(
                                         sorted(non_interacting_list)
                                     ),

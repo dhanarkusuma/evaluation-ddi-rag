@@ -176,7 +176,9 @@ def test_fetcher_substance_pools_and_separation(
         knowledge_buffer, exclude_potential_positive_ins=True
     )
     assert len(fetcher_n2.get_participant_substances()) == 1_600  # -6 active parent INs
-    assert len(fetcher_n2.get_non_participant_substances()) == 16_727  # -44 non-active parent INs
+    assert (
+        len(fetcher_n2.get_non_participant_substances()) == 16_727
+    )  # -44 non-active parent INs
     assert fetcher_n2.get_participant_substances().isdisjoint(
         fetcher_n2.get_non_participant_substances()
     )
@@ -227,6 +229,6 @@ def test_fetcher_lookup_table_api_and_no_graph_aliases(
         "exclude_potential_positive_in_nodes",
         "sample_hard_negative_2hop_pairs",
     ):
-        assert not hasattr(
-            ddi_fetcher, legacy_attr
-        ), f"Unexpected graph symbol: {legacy_attr}"
+        assert not hasattr(ddi_fetcher, legacy_attr), (
+            f"Unexpected graph symbol: {legacy_attr}"
+        )

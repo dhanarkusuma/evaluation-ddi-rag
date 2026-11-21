@@ -3,7 +3,6 @@ from __future__ import annotations
 import collections
 import math
 import random
-from typing import Sequence
 
 from evaluation_ddi_rag.fetchers.ddi_fetcher import DDIFetcher
 from evaluation_ddi_rag.models import SeverityLevel
@@ -31,19 +30,20 @@ class OneInteractionSampler:
 
     def _compute_severity_quotas(self) -> dict[SeverityLevel, int]:
         """Compute exact integer quotas for each severity level summing to n_one_interaction."""
-        raw = {
+        raw: dict[SeverityLevel, float] = {
             sev: ratio * self.config.n_one_interaction
             for sev, ratio in self.config.severity_ratios
         }
-        quotas = {sev: int(v) for sev, v in raw.items()}
+        quotas: dict[SeverityLevel, int] = {sev: int(v) for sev, v in raw.items()}
         remainder = self.config.n_one_interaction - sum(quotas.values())
-        by_frac = sorted(
-            raw.keys(),
+        by_frac: list[SeverityLevel] = sorted(
+            raw,
             key=lambda s: raw[s] - quotas[s],
             reverse=True,
         )
         for s in by_frac[:remainder]:
             quotas[s] += 1
+
         return quotas
 
     def sample(self) -> list[SampledGroup]:
@@ -63,12 +63,11 @@ class OneInteractionSampler:
 
         # Partition candidate pairs by severity and PIN/IN type
         for a, b in self.ddi_fetcher.iter_ddi_pairs():
-            if self.config.require_counterfactual_surface:
-                if not (
-                    self.surface_assigner.can_support_high_level(a)
-                    and self.surface_assigner.can_support_high_level(b)
-                ):
-                    continue
+            if self.config.require_counterfactual_surface and not (
+                self.surface_assigner.can_support_high_level(a)
+                and self.surface_assigner.can_support_high_level(b)
+            ):
+                continue
 
             facts = self.ddi_fetcher.get_ddi(a, b)
             if not facts:
@@ -95,7 +94,7 @@ class OneInteractionSampler:
         pin_count = 0
 
         # Sub-target PINs per severity proportional to severity quota
-        pin_target_by_sev = {
+        pin_target_by_sev: dict[SeverityLevel, int] = {
             sev: math.ceil(quota * self.config.min_pin_pair_ratio)
             for sev, quota in severity_quotas.items()
         }
@@ -121,7 +120,7 @@ class OneInteractionSampler:
             return True
 
         # Phase 1: Draw PIN pairs up to per-severity PIN sub-targets
-        for sev, target_sev_pin in pin_target_by_sev.items():
+        for sev in pin_target_by_sev:
             for pair in list(pin_candidates[sev]):
                 if (
                     selected_by_sev[sev] >= severity_quotas[sev]

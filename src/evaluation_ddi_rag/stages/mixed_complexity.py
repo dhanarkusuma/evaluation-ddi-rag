@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import random
-from typing import Sequence
+from collections.abc import Sequence
 
 from evaluation_ddi_rag.stages.models import SampledGroup, SamplingConfig
 from evaluation_ddi_rag.stages.surface_assigner import SurfaceAssigner
@@ -47,12 +47,10 @@ class MixedComplexitySampler:
                 entity_canon = self.surface_assigner.assign_canonical(
                     rxcuis[canonical_idx]
                 )
-                entity_non_canon = (
-                    self.surface_assigner.assign_mixed_non_canonical(
-                        rxcuis[non_canonical_idx],
-                        rng=rng,
-                        preferred_order=preferred,
-                    )
+                entity_non_canon = self.surface_assigner.assign_mixed_non_canonical(
+                    rxcuis[non_canonical_idx],
+                    rng=rng,
+                    preferred_order=preferred,
                 )
 
                 new_entities = tuple(

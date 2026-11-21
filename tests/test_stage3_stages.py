@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 import pathlib
+
 import pytest
+
 from evaluation_ddi_rag.fetchers.ddi_fetcher import DDIFetcher
 from evaluation_ddi_rag.loaders.buffer import KnowledgeBuffer
 from evaluation_ddi_rag.stages import (
@@ -9,7 +11,6 @@ from evaluation_ddi_rag.stages import (
     HighLevelSampler,
     MixedComplexitySampler,
     OneInteractionSampler,
-    SampledGroup,
     SamplingConfig,
     SurfaceAssigner,
 )
@@ -50,9 +51,7 @@ def test_surface_assigner_lexical_distinctness(
     for s in syns:
         assert cname not in s.lower()
 
-    prods = surface_assigner.get_single_products(
-        "7646", lexically_distinct=True
-    )
+    prods = surface_assigner.get_single_products("7646", lexically_distinct=True)
     for p in prods:
         assert cname not in p.lower()
 
@@ -107,7 +106,7 @@ def test_stage1_one_interaction_sampling(
     assert pin_pair_count >= 15
 
     # Check entity appearances cap
-    for rxcui, count in entity_counts.items():
+    for count in entity_counts.values():
         assert count <= config.max_entity_appearances
 
 
@@ -140,8 +139,7 @@ def test_stage2_chained_interaction_sampling(
         n = len(g.entities)
         # Partition invariant: len(interacting) + len(non_interacting) == N*(N-1)//2
         assert (
-            len(g.interacting_pairs) + len(g.non_interacting_pairs)
-            == n * (n - 1) // 2
+            len(g.interacting_pairs) + len(g.non_interacting_pairs) == n * (n - 1) // 2
         )
 
         # Distinct root IN invariant
@@ -204,9 +202,7 @@ def test_stage3_mixed_complexity_mirroring(
 
         for e in mixed.entities:
             if e.entity_type == "Brand":
-                assert knowledge_buffer.is_single_ingredient_brand(
-                    e.surface_form
-                )
+                assert knowledge_buffer.is_single_ingredient_brand(e.surface_form)
             elif e.entity_type == "Product":
                 assert " / " not in e.surface_form
 
@@ -247,9 +243,7 @@ def test_stage4_high_level_mirroring(
         for e in high.entities:
             assert e.canonical_name.lower() not in e.surface_form.lower()
             if e.entity_type == "Brand":
-                assert knowledge_buffer.is_single_ingredient_brand(
-                    e.surface_form
-                )
+                assert knowledge_buffer.is_single_ingredient_brand(e.surface_form)
             elif e.entity_type == "Product":
                 assert " / " not in e.surface_form
 
@@ -263,17 +257,13 @@ def test_determinism_across_stages(
     )
 
     s1_a = OneInteractionSampler(ddi_fetcher, surface_assigner, config).sample()
-    s2_a = ChainedInteractionSampler(
-        ddi_fetcher, surface_assigner, config
-    ).sample()
+    s2_a = ChainedInteractionSampler(ddi_fetcher, surface_assigner, config).sample()
     base_a = s1_a + s2_a
     s3_a = MixedComplexitySampler(surface_assigner, config).sample(base_a)
     s4_a = HighLevelSampler(surface_assigner, config).sample(base_a)
 
     s1_b = OneInteractionSampler(ddi_fetcher, surface_assigner, config).sample()
-    s2_b = ChainedInteractionSampler(
-        ddi_fetcher, surface_assigner, config
-    ).sample()
+    s2_b = ChainedInteractionSampler(ddi_fetcher, surface_assigner, config).sample()
     base_b = s1_b + s2_b
     s3_b = MixedComplexitySampler(surface_assigner, config).sample(base_b)
     s4_b = HighLevelSampler(surface_assigner, config).sample(base_b)
@@ -289,9 +279,9 @@ def test_zero_precise_ref_concept_in_stages() -> None:
     stages_dir = pathlib.Path("src/evaluation_ddi_rag/stages")
     for py_file in stages_dir.glob("*.py"):
         content = py_file.read_text(encoding="utf-8")
-        assert (
-            "precise_ref_concept" not in content
-        ), f"Found precise_ref_concept in {py_file}!"
+        assert "precise_ref_concept" not in content, (
+            f"Found precise_ref_concept in {py_file}!"
+        )
 
 
 def test_sampled_group_to_dict(
@@ -299,9 +289,7 @@ def test_sampled_group_to_dict(
 ) -> None:
     """Verify SampledGroup.to_dict serialization."""
     config = SamplingConfig(seed=42, n_one_interaction=1)
-    groups = OneInteractionSampler(
-        ddi_fetcher, surface_assigner, config
-    ).sample()
+    groups = OneInteractionSampler(ddi_fetcher, surface_assigner, config).sample()
     d = groups[0].to_dict()
     assert d["base_group_id"] == "pair_0001"
     assert d["sampling_type"] == "one_interaction"

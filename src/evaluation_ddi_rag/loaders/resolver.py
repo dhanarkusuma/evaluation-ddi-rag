@@ -2,9 +2,8 @@ from __future__ import annotations
 
 import ast
 import csv
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
-from typing import Literal
 
 from evaluation_ddi_rag.models import SubstanceTTY
 
@@ -116,7 +115,7 @@ def load_synonyms(
                     continue
                 try:
                     aliases_list = ast.literal_eval(raw_aliases)
-                except Exception:
+                except (ValueError, SyntaxError):
                     continue
 
                 for alias_obj in aliases_list:

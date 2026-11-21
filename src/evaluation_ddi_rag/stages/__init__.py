@@ -13,13 +13,13 @@ from evaluation_ddi_rag.stages.one_interaction import OneInteractionSampler
 from evaluation_ddi_rag.stages.surface_assigner import SurfaceAssigner
 
 __all__ = [
-    "SamplingConfig",
-    "SampledGroup",
-    "SamplingType",
-    "PairTopology",
-    "SurfaceAssigner",
-    "OneInteractionSampler",
     "ChainedInteractionSampler",
-    "MixedComplexitySampler",
     "HighLevelSampler",
+    "MixedComplexitySampler",
+    "OneInteractionSampler",
+    "PairTopology",
+    "SampledGroup",
+    "SamplingConfig",
+    "SamplingType",
+    "SurfaceAssigner",
 ]

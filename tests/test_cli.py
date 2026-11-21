@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 
 import pytest
+
 from evaluation_ddi_rag.cli import build_parser, cmd_summary, main
 
 

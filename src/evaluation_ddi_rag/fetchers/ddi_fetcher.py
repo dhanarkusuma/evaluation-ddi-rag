@@ -37,7 +37,7 @@ class DDIFetcher:
         def _root_in(rxcui: str) -> str:
             return buffer.pin_to_in_rxcui.get(rxcui, rxcui)
 
-        for rxcui_a, rxcui_b in buffer.ddi_loader.keys():
+        for rxcui_a, rxcui_b in buffer.ddi_loader:
             ddi_participants_set.add(rxcui_a)
             ddi_participants_set.add(rxcui_b)
             partner_lookup_temp.setdefault(rxcui_a, set()).add(rxcui_b)
@@ -60,7 +60,7 @@ class DDIFetcher:
         # 2. Build PIN-projected delta root pairs (only root pairs not already in ddi_loader)
         pin_projected_root_pairs = frozenset(
             (min(root_a, root_b), max(root_a, root_b))
-            for rxcui_a, rxcui_b in buffer.ddi_loader.keys()
+            for rxcui_a, rxcui_b in buffer.ddi_loader
             for root_a, root_b in [(_root_in(rxcui_a), _root_in(rxcui_b))]
             if (root_a != rxcui_a or root_b != rxcui_b)
             and root_a != root_b
@@ -200,7 +200,7 @@ class DDIFetcher:
             return False
 
         root_key = (min(root_a, root_b), max(root_a, root_b))
-        if root_key in self.buffer.ddi_loader or root_key in self.pin_projected_root_pairs:
-            return False
-
-        return True
+        return not (
+            root_key in self.buffer.ddi_loader
+            or root_key in self.pin_projected_root_pairs
+        )
