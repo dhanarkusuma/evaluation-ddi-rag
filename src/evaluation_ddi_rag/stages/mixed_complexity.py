@@ -1,165 +1,147 @@
 from __future__ import annotations
 
-import random
-from collections.abc import Sequence
+from collections.abc import Set as AbstractSet
 
+from evaluation_ddi_rag.fetchers.ddi_fetcher import DDIFetcher
+from evaluation_ddi_rag.stages._topology import (
+    derive_stage_rng,
+    sample_chained_topologies,
+    sample_one_interaction_multi,
+    sample_stratified_pairs,
+)
 from evaluation_ddi_rag.stages.models import SampledGroup, SamplingConfig
 from evaluation_ddi_rag.stages.surface_assigner import SurfaceAssigner
 
 
 class MixedComplexitySampler:
-    """Stage 3: Sample mixed-complexity groups mirroring Stage 1 and Stage 2 base groups.
+    """Stage 3: Sample mixed-complexity groups (N = 2 and N > 2, Mixed).
 
-    Preserves exact base_group_id, topology, interacting_pairs, and non_interacting_pairs.
-    Assigns a mixture of Canonical and Phase 1 non-canonical surface forms (Brand, Product, Synonym).
-    Explicit Phase 1 Constraint: Skips precise_ingredient completely (zero PreciseIngredient entities).
+    Constructs:
+    1. Sub-Stage 3A (N = 2, topology='pair'): 1 Canonical + 1 non-canonical (Brand, Product, Synonym).
+    2. Sub-Stage 3B (N > 2):
+       - one_interaction_multi (N > 2)
+       - open_chain (N = 3)
+       - triangle (N = 3)
+       - chained_multi (N >= 4, if config.n_mixed_chained_multi > 0)
+       Each group has 1 Canonical + (N - 1) non-canonical Phase-1 forms.
+
+    Uses DDIFetcher + SurfaceAssigner.
+    Explicit Phase 1 Constraint: ZERO PreciseIngredient entities.
     """
 
     def __init__(
         self,
+        ddi_fetcher: DDIFetcher,
         surface_assigner: SurfaceAssigner,
         config: SamplingConfig | None = None,
     ) -> None:
+        self.ddi_fetcher = ddi_fetcher
         self.surface_assigner = surface_assigner
         self.config = config or SamplingConfig()
 
-    def sample(self, base_groups: Sequence[SampledGroup]) -> list[SampledGroup]:
-        """Transform base groups into mixed-complexity groups with counterfactual 1-to-1 mirroring."""
-        rng = random.Random(self.config.seed)
-        mixed_groups: list[SampledGroup] = []
+    def sample(
+        self,
+        *,
+        exclude_group_keys: AbstractSet[frozenset[str]] | None = None,
+    ) -> list[SampledGroup]:
+        """Execute deterministic sampling of mixed complexity groups."""
+        rng = derive_stage_rng(self.config.seed, "mixed_complexity")
+        sa = self.surface_assigner
 
-        pref_cycle_n2 = [
+        raw_pairs = sample_stratified_pairs(
+            self.ddi_fetcher,
+            self.config.n_mixed_pairs,
+            severity_ratios=self.config.severity_ratios,
+            min_pin_pair_ratio=self.config.min_pin_pair_ratio,
+            max_entity_appearances=self.config.max_entity_appearances,
+            rng=rng,
+            pair_filter=lambda a, b: (
+                sa.can_support_mixed_non_canonical(a)
+                or sa.can_support_mixed_non_canonical(b)
+            ),
+            exclude_group_keys=exclude_group_keys,
+        )
+
+        raw_multi_1 = sample_one_interaction_multi(
+            self.ddi_fetcher,
+            self.config.n_mixed_one_interaction_multi,
+            drug_sizes=self.config.multi_drug_sizes,
+            severity_ratios=self.config.severity_ratios,
+            min_pin_pair_ratio=self.config.min_pin_pair_ratio,
+            max_entity_appearances=self.config.max_entity_appearances,
+            max_attempts=self.config.max_attempts,
+            rng=rng,
+            pair_filter=None,
+            distractor_filter=None,
+            group_filter=lambda cuis: (
+                sum(sa.can_support_mixed_non_canonical(c) for c in cuis)
+                >= len(cuis) - 1
+            ),
+            exclude_group_keys=exclude_group_keys,
+        )
+
+        chained_multi_sizes = tuple(k for k in self.config.multi_drug_sizes if k >= 4)
+        raw_chained = sample_chained_topologies(
+            self.ddi_fetcher,
+            n_open=self.config.n_mixed_open,
+            n_triangle=self.config.n_mixed_triangle,
+            max_entity_appearances=self.config.max_entity_appearances,
+            max_attempts=self.config.max_attempts,
+            rng=rng,
+            n_chained_multi=self.config.n_mixed_chained_multi,
+            chained_multi_sizes=chained_multi_sizes,
+            substance_filter=None,
+            group_filter=lambda cuis: (
+                sum(sa.can_support_mixed_non_canonical(c) for c in cuis)
+                >= len(cuis) - 1
+            ),
+            exclude_group_keys=exclude_group_keys,
+        )
+
+        pref_cycle = [
             ("Brand", "Product", "Synonym"),
             ("Product", "Brand", "Synonym"),
             ("Synonym", "Brand", "Product"),
         ]
 
-        for idx, base_group in enumerate(base_groups):
-            rxcuis = [e.rxcui for e in base_group.entities]
+        sampled_groups: list[SampledGroup] = []
+        for idx, raw in enumerate(raw_pairs + raw_multi_1 + raw_chained, 1):
+            rxcuis = list(raw.rxcuis)
             n = len(rxcuis)
 
-            if n == 2:
-                # 1 Canonical + 1 Non-Canonical
-                canonical_idx = rng.randrange(2)
-                non_canonical_idx = 1 - canonical_idx
-                preferred = pref_cycle_n2[idx % len(pref_cycle_n2)]
-
-                entity_canon = self.surface_assigner.assign_canonical(
-                    rxcuis[canonical_idx]
-                )
-                entity_non_canon = self.surface_assigner.assign_mixed_non_canonical(
-                    rxcuis[non_canonical_idx],
-                    rng=rng,
-                    preferred_order=preferred,
-                )
-
-                new_entities = tuple(
-                    sorted(
-                        [entity_canon, entity_non_canon],
-                        key=lambda e: e.canonical_name,
-                    )
-                )
-
-            elif n == 3:
-                # 1 Canonical + 1 Brand (preferred) + 1 Product/Synonym
-                indices = [0, 1, 2]
-                rng.shuffle(indices)
-                canonical_idx = indices[0]
-                brand_idx = indices[1]
-                other_idx = indices[2]
-
-                entity_canon = self.surface_assigner.assign_canonical(
-                    rxcuis[canonical_idx]
-                )
-                entity_brand = self.surface_assigner.assign_mixed_non_canonical(
-                    rxcuis[brand_idx],
-                    rng=rng,
-                    preferred_order=("Brand", "Synonym", "Product"),
-                )
-
-                # Alternate between Product and Synonym preference for the third entity
-                if idx % 2 == 0:
-                    other_pref = ("Product", "Synonym", "Brand")
-                else:
-                    other_pref = ("Synonym", "Product", "Brand")
-
-                entity_other = self.surface_assigner.assign_mixed_non_canonical(
-                    rxcuis[other_idx],
-                    rng=rng,
-                    preferred_order=other_pref,
-                )
-
-                new_entities = tuple(
-                    sorted(
-                        [entity_canon, entity_brand, entity_other],
-                        key=lambda e: e.canonical_name,
-                    )
-                )
-
-            elif n == 4:
-                # 1 Canonical + 1 Brand + 1 Product + 1 Synonym
-                indices = [0, 1, 2, 3]
-                rng.shuffle(indices)
-                canonical_idx = indices[0]
-                brand_idx = indices[1]
-                prod_idx = indices[2]
-                syn_idx = indices[3]
-
-                entity_canon = self.surface_assigner.assign_canonical(
-                    rxcuis[canonical_idx]
-                )
-                entity_brand = self.surface_assigner.assign_mixed_non_canonical(
-                    rxcuis[brand_idx],
-                    rng=rng,
-                    preferred_order=("Brand", "Product", "Synonym"),
-                )
-                entity_prod = self.surface_assigner.assign_mixed_non_canonical(
-                    rxcuis[prod_idx],
-                    rng=rng,
-                    preferred_order=("Product", "Synonym", "Brand"),
-                )
-                entity_syn = self.surface_assigner.assign_mixed_non_canonical(
-                    rxcuis[syn_idx],
-                    rng=rng,
-                    preferred_order=("Synonym", "Brand", "Product"),
-                )
-
-                new_entities = tuple(
-                    sorted(
-                        [entity_canon, entity_brand, entity_prod, entity_syn],
-                        key=lambda e: e.canonical_name,
-                    )
-                )
-
+            # Smart canonical slot pinning: if exactly 1 drug lacks non-canonical REF, pin Canonical to it
+            non_ref_indices = [
+                i
+                for i, c in enumerate(rxcuis)
+                if not sa.can_support_mixed_non_canonical(c)
+            ]
+            if len(non_ref_indices) == 1:
+                canonical_idx = non_ref_indices[0]
             else:
-                # General N: 1 Canonical, others mixed non-canonical
                 canonical_idx = rng.randrange(n)
-                assigned_entities = []
-                for i, rxcui in enumerate(rxcuis):
-                    if i == canonical_idx:
-                        assigned_entities.append(
-                            self.surface_assigner.assign_canonical(rxcui)
-                        )
-                    else:
-                        pref = pref_cycle_n2[(idx + i) % len(pref_cycle_n2)]
-                        assigned_entities.append(
-                            self.surface_assigner.assign_mixed_non_canonical(
-                                rxcui, rng=rng, preferred_order=pref
-                            )
-                        )
-                new_entities = tuple(
-                    sorted(assigned_entities, key=lambda e: e.canonical_name)
-                )
 
-            mixed_groups.append(
+            assigned = []
+            for i, rxcui in enumerate(rxcuis):
+                if i == canonical_idx:
+                    assigned.append(sa.assign_canonical(rxcui))
+                else:
+                    pref = pref_cycle[(idx + i) % len(pref_cycle)]
+                    assigned.append(
+                        sa.assign_mixed_non_canonical(
+                            rxcui, rng=rng, preferred_order=pref
+                        )
+                    )
+
+            entities = tuple(sorted(assigned, key=lambda e: e.canonical_name))
+            sampled_groups.append(
                 SampledGroup(
-                    base_group_id=base_group.base_group_id,
+                    base_group_id=f"mixed_{idx:04d}",
                     sampling_type="mixed_complexity",
-                    topology=base_group.topology,
-                    entities=new_entities,
-                    interacting_pairs=base_group.interacting_pairs,
-                    non_interacting_pairs=base_group.non_interacting_pairs,
+                    topology=raw.topology,
+                    entities=entities,
+                    interacting_pairs=raw.interacting_pairs,
+                    non_interacting_pairs=raw.non_interacting_pairs,
                 )
             )
 
-        return mixed_groups
+        return sampled_groups

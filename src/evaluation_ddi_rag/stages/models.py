@@ -12,7 +12,13 @@ SamplingType = Literal[
     "high_level_full_brand_alias",
 ]
 
-PairTopology = Literal["pair", "open_chain", "triangle", "chain_4"]
+PairTopology = Literal[
+    "pair",
+    "one_interaction_multi",
+    "open_chain",
+    "triangle",
+    "chained_multi",
+]
 
 
 @dataclass(frozen=True, slots=True)
@@ -39,13 +45,36 @@ class SampledGroup:
 
 @dataclass(frozen=True, slots=True)
 class SamplingConfig:
-    """Deterministic configuration for Stage 3 sampling construction."""
+    """Deterministic configuration for independent Stage 3 sampling stages (stages 1-4)."""
 
     seed: int = 42
+
+    # Multi-drug (> 2) drug-count cardinalities shared across all stages (must all be > 2)
+    multi_drug_sizes: tuple[int, ...] = (3, 4)
+
+    # Stage 1: One Interaction (Canonical, pure ddi_loader)
     n_one_interaction: int = 100
+    n_one_interaction_multi: int = 50
+
+    # Stage 2: Chained Interaction (Canonical, pure ddi_loader, N = 3 only — no chained_multi)
     n_chained_open: int = 50
     n_chained_triangle: int = 50
-    n_chained_4: int = 0
+
+    # Stage 3: Mixed Complexity (independent N = 2 and N > 2 sampling over DDIFetcher + REF)
+    n_mixed_pairs: int = 50
+    n_mixed_one_interaction_multi: int = 25
+    n_mixed_open: int = 25
+    n_mixed_triangle: int = 25
+    n_mixed_chained_multi: int = 15
+
+    # Stage 4: High-Level Full Brand/Alias (independent N = 2 and N > 2 sampling over DDIFetcher + REF)
+    n_high_level_pairs: int = 50
+    n_high_level_one_interaction_multi: int = 25
+    n_high_level_open: int = 25
+    n_high_level_triangle: int = 25
+    n_high_level_chained_multi: int = 15
+
+    # Shared stratification & cap controls
     severity_ratios: tuple[tuple[SeverityLevel, float], ...] = (
         ("Major", 0.35),
         ("Moderate", 0.35),
@@ -54,5 +83,20 @@ class SamplingConfig:
     )
     min_pin_pair_ratio: float = 0.15
     max_entity_appearances: int = 10
-    require_counterfactual_surface: bool = True
     max_attempts: int = 100_000
+
+    # Stage 4 lexical-collapse control (strictly scoped to HighLevelSampler)
+    require_counterfactual_surface: bool = True
+
+    def __post_init__(self) -> None:
+        if not self.multi_drug_sizes or any(k <= 2 for k in self.multi_drug_sizes):
+            raise ValueError(
+                f"multi_drug_sizes must contain integers strictly > 2, got {self.multi_drug_sizes}."
+            )
+        has_chained_multi = (
+            self.n_mixed_chained_multi > 0 or self.n_high_level_chained_multi > 0
+        )
+        if has_chained_multi and not any(k >= 4 for k in self.multi_drug_sizes):
+            raise ValueError(
+                "chained_multi sub-stages require at least one size >= 4 in multi_drug_sizes."
+            )
