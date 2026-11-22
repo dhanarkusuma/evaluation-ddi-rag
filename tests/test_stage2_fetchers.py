@@ -98,17 +98,18 @@ def test_non_interacting_pair_exclusion_zones_and_strategy_n2(
     assert ddi_fetcher.get_ddi("16681", "6691") == []
     assert not ddi_fetcher.is_non_interacting_pair("16681", "6691")
 
-    # 2. Sibling PIN shadow is also excluded from non-interacting
+    # 2. Sibling PIN shadow (where parent IN has no interaction) is also excluded from non-interacting
     # trastuzumab deruxtecan (PIN: 2267582) vs paroxetine (IN: 32937)
     assert ddi_fetcher.get_ddi("2267582", "32937") == []
     assert not ddi_fetcher.is_non_interacting_pair("2267582", "32937")
 
-    # 3. Downward potential-positive exclusion:
+    # 3. Downward IN -> PIN inheritance:
     # hydrocortisone (5492) interacts with temazepam (10355).
-    # hydrocortisone butyrate (PIN: 103468) does NOT have an interaction with temazepam in DDInter,
-    # so it must be excluded from non-interacting pairs rather than marked guaranteed safe.
-    assert len(ddi_fetcher.get_ddi("5492", "10355")) > 0
-    assert ddi_fetcher.get_ddi("103468", "10355") == []
+    # hydrocortisone butyrate (PIN: 103468) has no explicit record with temazepam,
+    # so it inherits the parent IN relationship and is rejected as non-interacting.
+    parent_temazepam = ddi_fetcher.get_ddi("5492", "10355")
+    assert len(parent_temazepam) > 0
+    assert ddi_fetcher.get_ddi("103468", "10355") == parent_temazepam
     assert not ddi_fetcher.is_non_interacting_pair("103468", "10355")
 
     # 4. Verify potential_positive_parent_ins structure
@@ -126,29 +127,42 @@ def test_non_interacting_pair_exclusion_zones_and_strategy_n2(
         assert not fetcher_n2.is_non_interacting_pair(p_in, "161")
 
 
-def test_active_pin_no_downward_parent_in_leakage(
+def test_in_pin_explicit_precedence_and_fallback_inheritance(
     ddi_fetcher: DDIFetcher,
 ) -> None:
-    """Verify participating PIN substances are isolated from downward parent IN interaction leakage."""
-    # hydrocortisone (5492) interacts with temazepam (10355), but hydrocortisone butyrate (103468) does not
-    assert len(ddi_fetcher.get_ddi("5492", "10355")) > 0
-    assert ddi_fetcher.get_ddi("103468", "10355") == []
-
-    # hydrocortisone (5492) has Major interaction with ciprofloxacin (2551),
-    # but hydrocortisone butyrate (103468) retains its exact Unknown severity (not overwritten)
+    """Verify Rule 1 (explicit PIN precedence) and Rule 2 (IN -> PIN fallback inheritance)."""
+    # Rule 1: hydrocortisone (5492) has Major interaction with ciprofloxacin (2551),
+    # while hydrocortisone butyrate (103468) has explicit Unknown severity (never overwritten).
     pin_cipro = ddi_fetcher.get_ddi("103468", "2551")
     assert {f.severity for f in pin_cipro} == {"Unknown"}
     par_cipro = ddi_fetcher.get_ddi("5492", "2551")
     assert {f.severity for f in par_cipro} == {"Major"}
 
-    # Warfarin interacts with ado-trastuzumab emtansine with severity Major,
-    # whereas warfarin interacts with parent trastuzumab with severity Moderate.
+    # Rule 1: Warfarin (11289) interacts with ado-trastuzumab emtansine (1371041) with Major,
+    # whereas warfarin interacts with parent trastuzumab (224905) with Moderate.
     pin_facts = ddi_fetcher.get_ddi("1371041", "11289")
     assert any(f.severity == "Major" for f in pin_facts)
-
     parent_facts = ddi_fetcher.get_ddi("224905", "11289")
     assert any(f.severity == "Moderate" for f in parent_facts)
     assert all(f.severity != "Major" for f in parent_facts)
+
+    # Rule 2 (Active PIN fallback): hydrocortisone (5492) interacts with temazepam (10355),
+    # while active PIN hydrocortisone butyrate (103468) has no explicit record with temazepam
+    # and therefore inherits (5492, 10355) with identical source & severity.
+    assert ddi_fetcher.get_ddi("103468", "10355") == ddi_fetcher.get_ddi(
+        "5492", "10355"
+    )
+    assert ddi_fetcher.get_ddi("10355", "103468") == ddi_fetcher.get_ddi(
+        "5492", "10355"
+    )
+
+    # Rule 2 (Sibling PIN mixed case: (X, Z) and (X, Z1) explicit, (X, Z2) inherited):
+    # Z = hydrocortisone (5492), X = ciprofloxacin (2551) -> Major
+    # Z1 = hydrocortisone butyrate (103468) -> explicit Unknown preserved
+    # Z2 = hydrocortisone cypionate (163524) -> no explicit record, inherits Major from (5492, 2551)
+    sib_cipro = ddi_fetcher.get_ddi("163524", "2551")
+    assert sib_cipro == par_cipro
+    assert {f.severity for f in sib_cipro} == {"Major"}
 
 
 def test_fetcher_substance_pools_and_separation(
@@ -193,7 +207,6 @@ def test_fetcher_lookup_table_api_and_no_graph_aliases(
     ddi_fetcher: DDIFetcher,
 ) -> None:
     """Verify lookup-table API methods, immutability, and ensure legacy graph-analogy symbols are removed."""
-    # DDIFetcher lookup-table methods
     all_pairs = ddi_fetcher.iter_ddi_pairs()
     assert len(all_pairs) == 133_455
 
@@ -204,11 +217,17 @@ def test_fetcher_lookup_table_api_and_no_graph_aliases(
     assert "7646" in warfarin_partners  # omeprazole
     assert ddi_fetcher.partner_lookup["11289"] == warfarin_partners
 
+    # Child PIN helper
+    omeprazole_pins = ddi_fetcher.get_child_pins("7646")
+    assert "236486" in omeprazole_pins  # omeprazole magnesium
+
     # Vocabulary and participant helpers
     assert ddi_fetcher.is_in_vocabulary("11289")
     assert ddi_fetcher.is_ddi_participant("11289")
     assert ddi_fetcher.is_in_vocabulary("236486")  # omeprazole magnesium in vocab
-    assert not ddi_fetcher.is_ddi_participant("236486")  # but not a DDInter participant
+    assert not ddi_fetcher.is_ddi_participant(
+        "236486"
+    )  # but not an explicit DDInter participant
     assert "236486" in ddi_fetcher.get_non_participant_substances()
 
     # Compact pin_projected_root_pairs (3,925 pairs replacing 133,235)

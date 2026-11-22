@@ -10,6 +10,7 @@ from evaluation_ddi_rag.stages.models import (
     SamplingType,
 )
 from evaluation_ddi_rag.stages.one_interaction import OneInteractionSampler
+from evaluation_ddi_rag.stages.pipeline import generate_sampled_groups
 from evaluation_ddi_rag.stages.surface_assigner import SurfaceAssigner
 
 __all__ = [
@@ -22,4 +23,5 @@ __all__ = [
     "SamplingConfig",
     "SamplingType",
     "SurfaceAssigner",
+    "generate_sampled_groups",
 ]

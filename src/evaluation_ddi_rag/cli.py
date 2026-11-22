@@ -8,7 +8,13 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from evaluation_ddi_rag.config import DatasetConfig
+from evaluation_ddi_rag.fetchers.ddi_fetcher import DDIFetcher
 from evaluation_ddi_rag.loaders.buffer import KnowledgeBuffer
+from evaluation_ddi_rag.stages import (
+    SamplingConfig,
+    SurfaceAssigner,
+    generate_sampled_groups,
+)
 
 __version__ = "0.1.0"
 
@@ -95,6 +101,56 @@ def cmd_summary(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_generate(args: argparse.Namespace) -> int:
+    """Execute the 'generate' subcommand to sample Stages 1-4 and write JSON output."""
+    env_file = Path(args.env_file) if args.env_file else Path(".env")
+    output_path = Path(args.output)
+
+    t0 = time.perf_counter()
+    try:
+        dataset_cfg = DatasetConfig.from_env(env_path=env_file)
+        buffer = KnowledgeBuffer.from_config(dataset_cfg)
+        ddi_fetcher = DDIFetcher.from_buffer(buffer)
+        surface_assigner = SurfaceAssigner(buffer)
+        sampling_cfg = SamplingConfig(seed=args.seed)
+        groups = generate_sampled_groups(ddi_fetcher, surface_assigner, sampling_cfg)
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+        output_path.write_text(
+            json.dumps([g.to_dict() for g in groups], indent=2),
+            encoding="utf-8",
+        )
+    except FileNotFoundError as e:
+        print(f"[ERROR] Failed to load configuration: {e}", file=sys.stderr)
+        return 1
+    except Exception as e:  # noqa: BLE001
+        print(
+            f"[ERROR] Unexpected error while generating dataset: {e}",
+            file=sys.stderr,
+        )
+        return 1
+    t1 = time.perf_counter()
+
+    counts_by_stage: dict[str, int] = {}
+    for g in groups:
+        counts_by_stage[g.sampling_type] = counts_by_stage.get(g.sampling_type, 0) + 1
+
+    rows: list[tuple[str, str | int]] = [
+        ("Random Seed", args.seed),
+        ("Stage 1: one_interaction", counts_by_stage.get("one_interaction", 0)),
+        ("Stage 2: chained_interaction", counts_by_stage.get("chained_interaction", 0)),
+        ("Stage 3: mixed_complexity", counts_by_stage.get("mixed_complexity", 0)),
+        (
+            "Stage 4: high_level_full_brand_alias",
+            counts_by_stage.get("high_level_full_brand_alias", 0),
+        ),
+        ("Total Sampled Groups", len(groups)),
+        ("Output File", str(output_path)),
+        ("Elapsed Time (seconds)", f"{t1 - t0:.2f}s"),
+    ]
+    print("\n" + _format_table("Generated Evaluation Dataset Summary", rows) + "\n")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     """Build the command-line argument parser."""
     parser = argparse.ArgumentParser(
@@ -134,6 +190,34 @@ def build_parser() -> argparse.ArgumentParser:
         help="Output summary statistics as formatted JSON",
     )
     summary_parser.set_defaults(func=cmd_summary)
+
+    # Subcommand: generate
+    generate_parser = subparsers.add_parser(
+        "generate",
+        help="Generate deduplicated Stage 1-4 evaluation groups as JSON",
+        description="Run Stages 1-4 with shared cross-stage deduplication and export sampled groups to JSON for K0/K1/K2 retrieval evaluation.",
+        formatter_class=argparse.ArgumentDefaultsHelpFormatter,
+    )
+    generate_parser.add_argument(
+        "--env-file",
+        type=str,
+        default=".env",
+        help="Path to custom .env file",
+    )
+    generate_parser.add_argument(
+        "--output",
+        "-o",
+        type=str,
+        default="sampled_groups.json",
+        help="Output JSON file path",
+    )
+    generate_parser.add_argument(
+        "--seed",
+        type=int,
+        default=42,
+        help="Deterministic random seed",
+    )
+    generate_parser.set_defaults(func=cmd_generate)
 
     return parser
 

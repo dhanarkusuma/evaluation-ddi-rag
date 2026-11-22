@@ -10,64 +10,74 @@ from evaluation_ddi_rag.models import EvalEntity
 class SurfaceAssigner:
     """Stateless reference-concept surface-form assigner.
 
-    Assigns canonical, mixed non-canonical, and high-level surface forms to substances.
-    Under Phase 1 constraints, uses single-ingredient Brand, single-ingredient Product,
-    and Synonym only (zero usage of precise ingredient reference concepts).
+    Shared by Stage 3 (MixedComplexitySampler) and Stage 4 (HighLevelSampler)
+    to map an RxCUI to either its Canonical name or a non-canonical Alias
+    (single-ingredient Brand, Synonym, or single-ingredient Product).
+    Never uses PreciseIngredient reference concepts.
     """
 
     def __init__(self, buffer: KnowledgeBuffer) -> None:
+        """Initialize SurfaceAssigner from a loaded KnowledgeBuffer.
+
+        Args:
+            buffer: Stage 1 KnowledgeBuffer containing RxNorm brand, product,
+                and synonym lookup tables.
+        """
         self.buffer = buffer
 
     def canonical_name(self, rxcui: str) -> str:
-        """Return canonical name for substance RxCUI."""
+        """Return the canonical substance name (IN or PIN) for an RxCUI.
+
+        Args:
+            rxcui: RxNorm concept identifier (e.g., '7646' for omeprazole).
+        """
         concept = self.buffer.rxcui_to_substance_concept.get(rxcui)
         return concept.name if concept is not None else ""
 
-    def get_single_brands(
-        self, rxcui: str, lexically_distinct: bool = False
-    ) -> tuple[str, ...]:
-        """Return single-ingredient brand names for substance RxCUI."""
+    def get_single_brands(self, rxcui: str) -> tuple[str, ...]:
+        """Return sorted single-ingredient commercial brand names for an RxCUI.
+
+        Filters out multi-ingredient combination brands so a brand name always
+        maps unambiguously to a single active substance.
+
+        Args:
+            rxcui: RxNorm concept identifier.
+        """
         raw_brands = self.buffer.brand_ref_concept.get(rxcui, ())
         single_brands = [
             b for b in raw_brands if self.buffer.is_single_ingredient_brand(b)
         ]
-        if lexically_distinct:
-            cname = self.canonical_name(rxcui).lower()
-            single_brands = [b for b in single_brands if cname not in b.lower()]
         return tuple(sorted(set(single_brands)))
 
-    def get_single_products(
-        self, rxcui: str, lexically_distinct: bool = False
-    ) -> tuple[str, ...]:
-        """Return single-ingredient product names for substance RxCUI."""
+    def get_single_products(self, rxcui: str) -> tuple[str, ...]:
+        """Return sorted single-ingredient clinical product strings for an RxCUI.
+
+        Filters out combination products containing ' / '.
+
+        Args:
+            rxcui: RxNorm concept identifier.
+        """
         raw_prods = self.buffer.product_ref_concept.get(rxcui, ())
         single_prods = [p for p in raw_prods if " / " not in p]
-        if lexically_distinct:
-            cname = self.canonical_name(rxcui).lower()
-            single_prods = [p for p in single_prods if cname not in p.lower()]
         return tuple(sorted(set(single_prods)))
 
-    def get_synonyms(
-        self, rxcui: str, lexically_distinct: bool = False
-    ) -> tuple[str, ...]:
-        """Return synonyms for substance RxCUI."""
+    def get_synonyms(self, rxcui: str) -> tuple[str, ...]:
+        """Return sorted RxNorm synonym strings for an RxCUI.
+
+        Args:
+            rxcui: RxNorm concept identifier.
+        """
         raw_syns = self.buffer.synonym_ref_concept.get(rxcui, ())
-        syns = list(raw_syns)
-        if lexically_distinct:
-            cname = self.canonical_name(rxcui).lower()
-            syns = [s for s in syns if cname not in s.lower()]
-        return tuple(sorted(set(syns)))
+        return tuple(sorted(set(raw_syns)))
 
-    def can_support_high_level(self, rxcui: str) -> bool:
-        """Return True iff rxcui has at least one lexically distinct Phase 1 surface form."""
-        return bool(
-            self.get_single_brands(rxcui, lexically_distinct=True)
-            or self.get_synonyms(rxcui, lexically_distinct=True)
-            or self.get_single_products(rxcui, lexically_distinct=True)
-        )
+    def has_alias(self, rxcui: str) -> bool:
+        """Check whether an RxCUI has at least one Brand, Synonym, or Product alias.
 
-    def can_support_mixed_non_canonical(self, rxcui: str) -> bool:
-        """Return True iff rxcui has at least one Phase 1 non-canonical surface form."""
+        Used by Stage 3 and Stage 4 to build `alias_rxcuis` before topology sampling.
+
+        Args:
+            rxcui: RxNorm concept identifier to check.
+        """
         return bool(
             self.get_single_brands(rxcui)
             or self.get_synonyms(rxcui)
@@ -75,7 +85,13 @@ class SurfaceAssigner:
         )
 
     def assign_canonical(self, rxcui: str) -> EvalEntity:
-        """Assign canonical surface form to substance RxCUI."""
+        """Assign the canonical ingredient surface form to an RxCUI.
+
+        Used by Stage 3 for the single Canonical slot in a mixed-complexity group.
+
+        Args:
+            rxcui: RxNorm concept identifier.
+        """
         cname = self.canonical_name(rxcui)
         return EvalEntity(
             canonical_name=cname,
@@ -84,134 +100,55 @@ class SurfaceAssigner:
             entity_type="Canonical",
         )
 
-    def assign_mixed_non_canonical(
+    def assign_alias(
         self,
         rxcui: str,
         rng: random.Random | None = None,
-        preferred_order: Sequence[str] = ("Brand", "Product", "Synonym"),
+        priority: Sequence[str] = ("Brand", "Synonym", "Product"),
     ) -> EvalEntity:
-        """Assign a Phase 1 non-canonical surface form (Brand, Product, or Synonym).
+        """Assign a non-canonical alias surface form (Brand, Synonym, or Product).
 
-        Follows preferred_order with deterministic fallback.
-        Never assigns PreciseIngredient in Phase 1.
+        Shared by:
+            - Stage 3 (MixedComplexitySampler): rotates `priority` across
+              ('Brand', 'Product', 'Synonym'), ('Product', 'Brand', 'Synonym'),
+              and ('Synonym', 'Brand', 'Product') for surface diversity.
+            - Stage 4 (HighLevelSampler): uses default `priority=('Brand', 'Synonym', 'Product')`
+              so commercial brands and clinical synonyms are preferred first.
+
+        Args:
+            rxcui: RxNorm concept identifier (must satisfy `has_alias(rxcui) == True`).
+            rng: Deterministic random generator used to pick one surface string
+                from the chosen category.
+            priority: Ordered preference of alias categories to try first. Any
+                omitted category from ('Brand', 'Synonym', 'Product') is appended
+                automatically as a fallback.
+
+        Returns:
+            EvalEntity with `entity_type` in {'Brand', 'Synonym', 'Product'}.
         """
         if rng is None:
             rng = random.Random(42)
 
         cname = self.canonical_name(rxcui)
+        candidates_by_type: dict[str, tuple[str, ...]] = {
+            "Brand": self.get_single_brands(rxcui),
+            "Synonym": self.get_synonyms(rxcui),
+            "Product": self.get_single_products(rxcui),
+        }
 
-        for ptype in preferred_order:
-            if ptype == "Brand":
-                brands = self.get_single_brands(rxcui)
-                if brands:
-                    return EvalEntity(
-                        canonical_name=cname,
-                        rxcui=rxcui,
-                        surface_form=rng.choice(brands),
-                        entity_type="Brand",
-                    )
-            elif ptype == "Product":
-                prods = self.get_single_products(rxcui)
-                if prods:
-                    return EvalEntity(
-                        canonical_name=cname,
-                        rxcui=rxcui,
-                        surface_form=rng.choice(prods),
-                        entity_type="Product",
-                    )
-            elif ptype == "Synonym":
-                syns = self.get_synonyms(rxcui)
-                if syns:
-                    return EvalEntity(
-                        canonical_name=cname,
-                        rxcui=rxcui,
-                        surface_form=rng.choice(syns),
-                        entity_type="Synonym",
-                    )
-
-        # Fallback to any available Phase 1 non-canonical form
-        all_order = ("Brand", "Synonym", "Product")
-        for ptype in all_order:
-            if ptype not in preferred_order:
-                if ptype == "Brand":
-                    brands = self.get_single_brands(rxcui)
-                    if brands:
-                        return EvalEntity(
-                            canonical_name=cname,
-                            rxcui=rxcui,
-                            surface_form=rng.choice(brands),
-                            entity_type="Brand",
-                        )
-                elif ptype == "Product":
-                    prods = self.get_single_products(rxcui)
-                    if prods:
-                        return EvalEntity(
-                            canonical_name=cname,
-                            rxcui=rxcui,
-                            surface_form=rng.choice(prods),
-                            entity_type="Product",
-                        )
-                elif ptype == "Synonym":
-                    syns = self.get_synonyms(rxcui)
-                    if syns:
-                        return EvalEntity(
-                            canonical_name=cname,
-                            rxcui=rxcui,
-                            surface_form=rng.choice(syns),
-                            entity_type="Synonym",
-                        )
+        ordered_types = list(priority) + [
+            t for t in ("Brand", "Synonym", "Product") if t not in priority
+        ]
+        for entity_type in ordered_types:
+            options = candidates_by_type.get(entity_type, ())
+            if options:
+                return EvalEntity(
+                    canonical_name=cname,
+                    rxcui=rxcui,
+                    surface_form=rng.choice(options),
+                    entity_type=entity_type,
+                )
 
         raise ValueError(
-            f"Substance {rxcui} ({cname}) has no Phase 1 non-canonical surface forms."
-        )
-
-    def assign_high_level(
-        self,
-        rxcui: str,
-        rng: random.Random | None = None,
-    ) -> EvalEntity:
-        """Assign a strictly lexically distinct Phase 1 surface form.
-
-        Enforces canonical_name.lower() not in surface_form.lower().
-        Priority: lexically distinct single-ingredient Brand ->
-                  lexically distinct Synonym ->
-                  lexically distinct single-ingredient Product.
-        """
-        if rng is None:
-            rng = random.Random(42)
-
-        cname = self.canonical_name(rxcui)
-
-        # 1. Lexically distinct single-ingredient Brand
-        brands = self.get_single_brands(rxcui, lexically_distinct=True)
-        if brands:
-            return EvalEntity(
-                canonical_name=cname,
-                rxcui=rxcui,
-                surface_form=rng.choice(brands),
-                entity_type="Brand",
-            )
-
-        # 2. Lexically distinct Synonym
-        syns = self.get_synonyms(rxcui, lexically_distinct=True)
-        if syns:
-            return EvalEntity(
-                canonical_name=cname,
-                rxcui=rxcui,
-                surface_form=rng.choice(syns),
-                entity_type="Synonym",
-            )
-
-        # 3. Lexically distinct single-ingredient Product
-        prods = self.get_single_products(rxcui, lexically_distinct=True)
-        if prods:
-            return EvalEntity(
-                canonical_name=cname,
-                rxcui=rxcui,
-                surface_form=rng.choice(prods),
-                entity_type="Product",
-            )
-
-        raise ValueError(
-            f"Substance {rxcui} ({cname}) cannot support high-level lexically distinct surface form."
+            f"Substance {rxcui} ({cname}) has no non-canonical alias surface forms."
         )

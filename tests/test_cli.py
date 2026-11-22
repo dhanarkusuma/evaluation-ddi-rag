@@ -6,20 +6,27 @@ from pathlib import Path
 
 import pytest
 
-from evaluation_ddi_rag.cli import build_parser, cmd_summary, main
+from evaluation_ddi_rag.cli import build_parser, cmd_generate, cmd_summary, main
 
 
 def test_cli_parser_structure() -> None:
-    """Verify CLI parser has version and summary subcommand with options."""
+    """Verify CLI parser has version, summary, and generate subcommands with options."""
     parser = build_parser()
     assert isinstance(parser, argparse.ArgumentParser)
     assert parser.prog == "evaluation-ddi-rag"
 
-    # Test summary subcommand arguments
     args = parser.parse_args(["summary", "--json", "--env-file", "custom.env"])
     assert args.subcommand == "summary"
     assert args.json is True
     assert args.env_file == "custom.env"
+
+    gen_args = parser.parse_args(
+        ["generate", "--output", "out.json", "--seed", "99", "--env-file", "custom.env"]
+    )
+    assert gen_args.subcommand == "generate"
+    assert gen_args.output == "out.json"
+    assert gen_args.seed == 99
+    assert gen_args.env_file == "custom.env"
 
 
 def test_cli_root_help(capsys: pytest.CaptureFixture[str]) -> None:
@@ -30,6 +37,7 @@ def test_cli_root_help(capsys: pytest.CaptureFixture[str]) -> None:
     captured = capsys.readouterr()
     assert "usage: evaluation-ddi-rag" in captured.out
     assert "summary" in captured.out
+    assert "generate" in captured.out
 
 
 def test_cli_no_args_shows_help(capsys: pytest.CaptureFixture[str]) -> None:
@@ -92,3 +100,35 @@ def test_cli_summary_missing_env(tmp_path: Path) -> None:
     fake_env.write_text("DDI_INTER_DATASET=/non_existent_dir_12345\n", encoding="utf-8")
     args_fake = parser.parse_args(["summary", "--env-file", str(fake_env)])
     assert cmd_summary(args_fake) == 1
+
+
+def test_cli_generate_json(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    """Verify generate subcommand writes deduplicated Stage 1-4 groups to JSON."""
+    out_file = tmp_path / "sampled_groups.json"
+    with pytest.raises(SystemExit) as exc:
+        main(["generate", "--output", str(out_file), "--seed", "42"])
+    assert exc.value.code == 0
+    captured = capsys.readouterr()
+    assert "Generated Evaluation Dataset Summary" in captured.out
+    assert out_file.exists()
+
+    data = json.loads(out_file.read_text(encoding="utf-8"))
+    # Default SamplingConfig: 150 + 100 + 125 + 125 = 500 groups
+    assert len(data) == 500
+
+
+def test_cli_generate_missing_env(tmp_path: Path) -> None:
+    """Verify generate returns error exit code 1 when pointing to non-existent config paths."""
+    parser = build_parser()
+    fake_env = tmp_path / "fake.env"
+    fake_env.write_text("DDI_INTER_DATASET=/non_existent_dir_12345\n", encoding="utf-8")
+    args_fake = parser.parse_args(
+        [
+            "generate",
+            "--env-file",
+            str(fake_env),
+            "--output",
+            str(tmp_path / "out.json"),
+        ]
+    )
+    assert cmd_generate(args_fake) == 1
