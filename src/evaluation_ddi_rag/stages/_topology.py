@@ -45,16 +45,27 @@ def compute_severity_quotas(
     severity_ratios: tuple[tuple[SeverityLevel, float], ...],
 ) -> dict[SeverityLevel, int]:
     """Compute exact integer quotas for each severity level summing to n_pairs."""
+    # calculate the severity level distribution based on the configured
+    # ratios and the number of pairs per stage
     raw: dict[SeverityLevel, float] = {
         sev: ratio * n_pairs for sev, ratio in severity_ratios
     }
+
+    # parse the severity level distribution into int type
     quotas: dict[SeverityLevel, int] = {sev: int(v) for sev, v in raw.items()}
+
+    # get remaining pairs
+    # by subtract total number of pairs with total distribution
     remainder = n_pairs - sum(quotas.values())
+
+    # sort by desc: from the largest fractional difference between
+    # the ratio-based allocation and the integer quota
     by_frac: list[SeverityLevel] = sorted(
         raw,
         key=lambda s: raw[s] - quotas[s],
         reverse=True,
     )
+    # fill the remaining pairs quota
     for s in by_frac[:remainder]:
         quotas[s] += 1
     return quotas
@@ -78,6 +89,7 @@ def sample_stratified_pairs(
     severity_quotas = compute_severity_quotas(n_pairs, severity_ratios)
     target_pin_total = math.ceil(n_pairs * min_pin_pair_ratio)
 
+    # prepare slots for PIN and IN
     pin_candidates: dict[SeverityLevel, list[tuple[str, str]]] = {
         s: [] for s in severity_quotas
     }
@@ -89,6 +101,9 @@ def sample_stratified_pairs(
     for a, b in ddi_fetcher.iter_ddi_pairs():
         if exclude_group_keys is not None and frozenset({a, b}) in exclude_group_keys:
             continue
+
+        # execute pair_filer, used for additional checking
+        # e.g.
         if pair_filter is not None and not pair_filter(a, b):
             continue
 
