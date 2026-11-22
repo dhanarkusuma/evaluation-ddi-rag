@@ -10,21 +10,39 @@ from evaluation_ddi_rag.models import EvalEntity
 class SurfaceAssigner:
     """Stateless reference-concept surface-form assigner.
 
-    Assigns canonical and alias (single-ingredient Brand, Synonym, or
-    single-ingredient Product) surface forms to substances.
+    Shared by Stage 3 (MixedComplexitySampler) and Stage 4 (HighLevelSampler)
+    to map an RxCUI to either its Canonical name or a non-canonical Alias
+    (single-ingredient Brand, Synonym, or single-ingredient Product).
     Never uses PreciseIngredient reference concepts.
     """
 
     def __init__(self, buffer: KnowledgeBuffer) -> None:
+        """Initialize SurfaceAssigner from a loaded KnowledgeBuffer.
+
+        Args:
+            buffer: Stage 1 KnowledgeBuffer containing RxNorm brand, product,
+                and synonym lookup tables.
+        """
         self.buffer = buffer
 
     def canonical_name(self, rxcui: str) -> str:
-        """Return canonical name for substance RxCUI."""
+        """Return the canonical substance name (IN or PIN) for an RxCUI.
+
+        Args:
+            rxcui: RxNorm concept identifier (e.g., '7646' for omeprazole).
+        """
         concept = self.buffer.rxcui_to_substance_concept.get(rxcui)
         return concept.name if concept is not None else ""
 
     def get_single_brands(self, rxcui: str) -> tuple[str, ...]:
-        """Return single-ingredient brand names for substance RxCUI."""
+        """Return sorted single-ingredient commercial brand names for an RxCUI.
+
+        Filters out multi-ingredient combination brands so a brand name always
+        maps unambiguously to a single active substance.
+
+        Args:
+            rxcui: RxNorm concept identifier.
+        """
         raw_brands = self.buffer.brand_ref_concept.get(rxcui, ())
         single_brands = [
             b for b in raw_brands if self.buffer.is_single_ingredient_brand(b)
@@ -32,18 +50,34 @@ class SurfaceAssigner:
         return tuple(sorted(set(single_brands)))
 
     def get_single_products(self, rxcui: str) -> tuple[str, ...]:
-        """Return single-ingredient product names for substance RxCUI."""
+        """Return sorted single-ingredient clinical product strings for an RxCUI.
+
+        Filters out combination products containing ' / '.
+
+        Args:
+            rxcui: RxNorm concept identifier.
+        """
         raw_prods = self.buffer.product_ref_concept.get(rxcui, ())
         single_prods = [p for p in raw_prods if " / " not in p]
         return tuple(sorted(set(single_prods)))
 
     def get_synonyms(self, rxcui: str) -> tuple[str, ...]:
-        """Return synonyms for substance RxCUI."""
+        """Return sorted RxNorm synonym strings for an RxCUI.
+
+        Args:
+            rxcui: RxNorm concept identifier.
+        """
         raw_syns = self.buffer.synonym_ref_concept.get(rxcui, ())
         return tuple(sorted(set(raw_syns)))
 
     def has_alias(self, rxcui: str) -> bool:
-        """Return True iff rxcui has at least one Brand, Synonym, or Product surface form."""
+        """Check whether an RxCUI has at least one Brand, Synonym, or Product alias.
+
+        Used by Stage 3 and Stage 4 to build `alias_rxcuis` before topology sampling.
+
+        Args:
+            rxcui: RxNorm concept identifier to check.
+        """
         return bool(
             self.get_single_brands(rxcui)
             or self.get_synonyms(rxcui)
@@ -51,7 +85,13 @@ class SurfaceAssigner:
         )
 
     def assign_canonical(self, rxcui: str) -> EvalEntity:
-        """Assign canonical surface form to substance RxCUI."""
+        """Assign the canonical ingredient surface form to an RxCUI.
+
+        Used by Stage 3 for the single Canonical slot in a mixed-complexity group.
+
+        Args:
+            rxcui: RxNorm concept identifier.
+        """
         cname = self.canonical_name(rxcui)
         return EvalEntity(
             canonical_name=cname,
@@ -66,7 +106,26 @@ class SurfaceAssigner:
         rng: random.Random | None = None,
         priority: Sequence[str] = ("Brand", "Synonym", "Product"),
     ) -> EvalEntity:
-        """Assign a non-canonical alias surface form (Brand, Synonym, or Product) following priority."""
+        """Assign a non-canonical alias surface form (Brand, Synonym, or Product).
+
+        Shared by:
+            - Stage 3 (MixedComplexitySampler): rotates `priority` across
+              ('Brand', 'Product', 'Synonym'), ('Product', 'Brand', 'Synonym'),
+              and ('Synonym', 'Brand', 'Product') for surface diversity.
+            - Stage 4 (HighLevelSampler): uses default `priority=('Brand', 'Synonym', 'Product')`
+              so commercial brands and clinical synonyms are preferred first.
+
+        Args:
+            rxcui: RxNorm concept identifier (must satisfy `has_alias(rxcui) == True`).
+            rng: Deterministic random generator used to pick one surface string
+                from the chosen category.
+            priority: Ordered preference of alias categories to try first. Any
+                omitted category from ('Brand', 'Synonym', 'Product') is appended
+                automatically as a fallback.
+
+        Returns:
+            EvalEntity with `entity_type` in {'Brand', 'Synonym', 'Product'}.
+        """
         if rng is None:
             rng = random.Random(42)
 

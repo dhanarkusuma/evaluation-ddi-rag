@@ -19,6 +19,12 @@ class ChainedInteractionSampler:
         ddi_fetcher: DDIFetcher,
         config: SamplingConfig | None = None,
     ) -> None:
+        """Initialize Stage 2 sampler.
+
+        Args:
+            ddi_fetcher: Stage 2 DDI lookup engine (Stage 2 does not use SurfaceAssigner).
+            config: Optional SamplingConfig controlling seed and sample counts.
+        """
         self.ddi_fetcher = ddi_fetcher
         self.config = config or SamplingConfig()
 
@@ -27,9 +33,21 @@ class ChainedInteractionSampler:
         *,
         exclude_group_keys: AbstractSet[frozenset[str]] | None = None,
     ) -> list[SampledGroup]:
-        """Execute deterministic sampling of chained interaction groups (N = 3)."""
+        """Execute deterministic sampling of chained interaction groups (N = 3).
+
+        Args:
+            exclude_group_keys: Optional set of frozenset[str] RxCUI combinations
+                already sampled by earlier stages (passed by `generate_sampled_groups`
+                in `pipeline.py` to prevent duplicate drug groups across stages).
+                Leave None when running Stage 2 standalone.
+
+        Returns:
+            List of N = 3 SampledGroup objects ('open_chain' and 'triangle') with
+            100% Canonical entities.
+        """
         rng = derive_stage_rng(self.config.seed, "chained_interaction")
 
+        # Sample N = 3 open chains and triangles (alias_rxcuis=None -> all drugs eligible)
         raw_chained = sample_chains(
             self.ddi_fetcher,
             n_open=self.config.n_chained_open,

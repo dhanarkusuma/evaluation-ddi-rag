@@ -20,6 +20,12 @@ class OneInteractionSampler:
         ddi_fetcher: DDIFetcher,
         config: SamplingConfig | None = None,
     ) -> None:
+        """Initialize Stage 1 sampler.
+
+        Args:
+            ddi_fetcher: Stage 2 DDI lookup engine (Stage 1 does not use SurfaceAssigner).
+            config: Optional SamplingConfig controlling seed and sample counts.
+        """
         self.ddi_fetcher = ddi_fetcher
         self.config = config or SamplingConfig()
 
@@ -28,9 +34,20 @@ class OneInteractionSampler:
         *,
         exclude_group_keys: AbstractSet[frozenset[str]] | None = None,
     ) -> list[SampledGroup]:
-        """Execute deterministic sampling of canonical one-interaction groups."""
+        """Execute deterministic sampling of canonical one-interaction groups.
+
+        Args:
+            exclude_group_keys: Optional set of frozenset[str] RxCUI combinations
+                already sampled by other stages (passed by `generate_sampled_groups`
+                in `pipeline.py` to prevent duplicate drug groups across stages).
+                Leave None when running Stage 1 standalone.
+
+        Returns:
+            List of SampledGroup objects with 100% Canonical entities.
+        """
         rng = derive_stage_rng(self.config.seed, "one_interaction")
 
+        # Sub-Stage 1A: N = 2 interacting pairs (alias_rxcuis=None -> all drugs eligible)
         raw_pairs = sample_pairs(
             self.ddi_fetcher,
             self.config.n_one_interaction,
@@ -38,6 +55,7 @@ class OneInteractionSampler:
             exclude_group_keys=exclude_group_keys,
         )
 
+        # Sub-Stage 1B: N = 3 (1 interacting pair + 1 verified non-interacting distractor)
         raw_multi = sample_pair_with_distractor(
             self.ddi_fetcher,
             self.config.n_one_interaction_multi,

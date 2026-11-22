@@ -9,6 +9,7 @@ from evaluation_ddi_rag.fetchers.ddi_fetcher import DDIFetcher
 from evaluation_ddi_rag.models import EvalEntity, SeverityLevel
 from evaluation_ddi_rag.stages.models import PairTopology
 
+# Fixed severity distribution across all pairwise stages (35% Major, 35% Moderate, 15% Minor, 15% Unknown)
 SEVERITY_RATIOS: tuple[tuple[SeverityLevel, float], ...] = (
     ("Major", 0.35),
     ("Moderate", 0.35),
@@ -16,6 +17,7 @@ SEVERITY_RATIOS: tuple[tuple[SeverityLevel, float], ...] = (
     ("Unknown", 0.15),
 )
 
+# Priority order of pair-type buckets when sampling interacting pairs
 BUCKET_ORDER: tuple[str, ...] = (
     "PIN-PIN",
     "IN-PIN-EXPLICIT",
@@ -26,7 +28,14 @@ BUCKET_ORDER: tuple[str, ...] = (
 
 @dataclass(frozen=True, slots=True)
 class RawTopologyGroup:
-    """Internal intermediate topology container before surface-form assignment."""
+    """Internal intermediate topology container before surface-form assignment.
+
+    Attributes:
+        topology: Graph shape ('pair', 'one_interaction_multi', 'open_chain', or 'triangle').
+        rxcuis: Sorted tuple of drug RxCUIs in this sampled group (size N=2 or N=3).
+        interacting_pairs: Tuple of (rxcui_a, rxcui_b) pairs that have a DDI in DDInter.
+        non_interacting_pairs: Tuple of (rxcui_a, rxcui_b) pairs verified to have no DDI.
+    """
 
     topology: PairTopology
     rxcuis: tuple[str, ...]
@@ -35,7 +44,19 @@ class RawTopologyGroup:
 
 
 def build_canonical_entity(ddi_fetcher: DDIFetcher, rxcui: str) -> EvalEntity:
-    """Construct a Canonical EvalEntity from ddi_fetcher's substance concept table."""
+    """Construct a Canonical EvalEntity from ddi_fetcher's substance concept table.
+
+    Shared by:
+        - Stage 1 (OneInteractionSampler)
+        - Stage 2 (ChainedInteractionSampler)
+
+    Args:
+        ddi_fetcher: Stage 2 DDI lookup engine containing the loaded KnowledgeBuffer.
+        rxcui: RxNorm concept ID (IN or PIN) to wrap as a Canonical EvalEntity.
+
+    Returns:
+        EvalEntity with surface_form == canonical_name and entity_type == 'Canonical'.
+    """
     concept = ddi_fetcher.buffer.rxcui_to_substance_concept.get(rxcui)
     cname = concept.name if concept is not None else ""
     return EvalEntity(
@@ -47,12 +68,33 @@ def build_canonical_entity(ddi_fetcher: DDIFetcher, rxcui: str) -> EvalEntity:
 
 
 def derive_stage_rng(seed: int, stage_name: str) -> random.Random:
-    """Derive deterministic, stage-namespaced random generator."""
+    """Derive a deterministic, stage-namespaced random number generator.
+
+    Shared by all 4 stages so each stage gets its own reproducible random stream
+    from a single integer seed.
+
+    Args:
+        seed: Base integer seed from SamplingConfig (e.g., 42).
+        stage_name: Unique stage identifier ('one_interaction', 'chained_interaction',
+            'mixed_complexity', or 'high_level').
+
+    Returns:
+        An isolated random.Random instance seeded with '{seed}:{stage_name}'.
+    """
     return random.Random(f"{seed}:{stage_name}")
 
 
 def compute_severity_quotas(n_items: int) -> dict[SeverityLevel, int]:
-    """Compute exact integer quotas for each severity level summing to n_items."""
+    """Compute exact integer quotas per severity level summing to n_items.
+
+    Uses the largest-remainder method so integer quotas always add up to n_items.
+
+    Args:
+        n_items: Total number of groups/pairs to sample in the current sub-stage.
+
+    Returns:
+        Mapping of {'Major': int, 'Moderate': int, 'Minor': int, 'Unknown': int}.
+    """
     raw: dict[SeverityLevel, float] = {
         sev: ratio * n_items for sev, ratio in SEVERITY_RATIOS
     }
@@ -69,7 +111,29 @@ def _satisfies_alias_rule(
     alias_rxcuis: AbstractSet[str] | None,
     allow_one_canonical: bool,
 ) -> bool:
-    """Check whether candidate group satisfies stage alias requirements."""
+    """Check whether a candidate drug group has enough drugs with non-canonical aliases.
+
+    How each stage uses these arguments:
+        - Stage 1 & Stage 2 (Canonical):
+            alias_rxcuis=None -> always returns True (all drugs allowed).
+        - Stage 3 (Mixed Complexity: 1 Canonical + N-1 Alias):
+            alias_rxcuis=<set of drugs with aliases>, allow_one_canonical=True
+            -> requires at least (N - 1) drugs in the group to have an alias.
+        - Stage 4 (High-Level Full Alias: N Alias, 0 Canonical):
+            alias_rxcuis=<set of drugs with aliases>, allow_one_canonical=False
+            -> requires all N drugs in the group to have an alias.
+
+    Args:
+        rxcuis: Sequence of drug RxCUIs forming the candidate group (size N=2 or N=3).
+        alias_rxcuis: Set of RxCUIs that possess at least one Brand, Synonym, or Product.
+            Pass None when sampling pure Canonical stages (Stage 1 & Stage 2).
+        allow_one_canonical: If True (Stage 3), 1 drug in the group may lack an alias
+            because it will take the Canonical slot. If False (Stage 4), every drug
+            must be in alias_rxcuis.
+
+    Returns:
+        True if the group satisfies the stage's alias requirement, False otherwise.
+    """
     if alias_rxcuis is None:
         return True
     alias_count = sum(1 for c in rxcuis if c in alias_rxcuis)
@@ -85,7 +149,29 @@ def _collect_pair_buckets(
     allow_one_canonical: bool,
     exclude_group_keys: AbstractSet[frozenset[str]] | None,
 ) -> dict[str, dict[SeverityLevel, list[tuple[str, str]]]]:
-    """Partition candidate pairs by pair-type bucket and severity (explicit + inherited IN-PIN)."""
+    """Partition candidate interacting pairs by pair-type bucket and severity level.
+
+    Builds 4 pair-type buckets:
+        1. 'PIN-PIN': Explicit PIN <-> PIN pairs from ddi_loader.
+        2. 'IN-PIN-EXPLICIT': Explicit IN <-> PIN pairs from ddi_loader (Rule 1).
+        3. 'IN-PIN-INHERITED': Inherited IN <-> PIN pairs (X, Z1) derived from an
+           explicit IN <-> IN pair (X, Z) where child PIN Z1 has no explicit (X, Z1)
+           record in ddi_loader (Rule 2 fallback inheritance).
+        4. 'IN-IN': Explicit IN <-> IN pairs from ddi_loader.
+
+    Args:
+        ddi_fetcher: Stage 2 DDI lookup engine.
+        rng: Stage random generator used to deterministically shuffle each bucket.
+        alias_rxcuis: Optional set of RxCUIs that have non-canonical aliases
+            (None for Stage 1; populated for Stage 3 and Stage 4).
+        allow_one_canonical: True for Stage 3 (at least 1 of the 2 drugs needs an alias);
+            False for Stage 4 (both drugs need an alias).
+        exclude_group_keys: Optional set of frozenset({rxcui_a, rxcui_b}) keys already
+            used by earlier stages, so we never sample duplicate drug pairs across stages.
+
+    Returns:
+        Nested dictionary: buckets[bucket_name][severity] -> shuffled list of (rxcui_a, rxcui_b).
+    """
     buckets: dict[str, dict[SeverityLevel, list[tuple[str, str]]]] = {
         b: {sev: [] for sev, _ in SEVERITY_RATIOS} for b in BUCKET_ORDER
     }
@@ -110,7 +196,7 @@ def _collect_pair_buckets(
             else:
                 buckets["IN-IN"][sev].append((a, b))
 
-        # Collect bounded inherited IN-PIN candidates from explicit IN-IN pairs
+        # Collect bounded inherited IN-PIN candidates from explicit IN-IN pairs (Rule 2)
         if pair_type == "IN-IN" and len(buckets["IN-PIN-INHERITED"][sev]) < 200:
             for parent_in, other_in in ((a, b), (b, a)):
                 pins = ddi_fetcher.get_child_pins(parent_in)
@@ -119,6 +205,7 @@ def _collect_pair_buckets(
                 other_partners = ddi_fetcher.get_interacting_partners(other_in)
                 added = False
                 for pin in pins:
+                    # Only inherit when (other_in, pin) has NO explicit DDI record
                     if pin in other_partners:
                         continue
                     inh_pair = (min(other_in, pin), max(other_in, pin))
@@ -148,7 +235,14 @@ def _collect_pair_buckets(
 
 
 def _bucket_quotas(n_items: int) -> dict[str, int]:
-    """Compute target pair-type sub-quotas (4% PIN-PIN, 8% explicit IN-PIN, 8% inherited IN-PIN)."""
+    """Compute target pair-type quotas (4% PIN-PIN, 8% explicit IN-PIN, 8% inherited IN-PIN, 80% IN-IN).
+
+    Args:
+        n_items: Total number of pairs or pair+distractor groups to sample.
+
+    Returns:
+        Dictionary mapping each bucket name in BUCKET_ORDER to its target integer count.
+    """
     if n_items < 5:
         return {
             "PIN-PIN": 0,
@@ -177,7 +271,28 @@ def sample_pairs(
     allow_one_canonical: bool = False,
     exclude_group_keys: AbstractSet[frozenset[str]] | None = None,
 ) -> list[RawTopologyGroup]:
-    """Sample N = 2 interacting pairs balanced across severities and IN-IN / IN-PIN / PIN-PIN."""
+    """Sample N = 2 interacting pairs balanced across severities and IN-IN / IN-PIN / PIN-PIN.
+
+    Shared by:
+        - Stage 1 (OneInteractionSampler): alias_rxcuis=None
+        - Stage 3 (MixedComplexitySampler): alias_rxcuis=..., allow_one_canonical=True
+        - Stage 4 (HighLevelSampler): alias_rxcuis=..., allow_one_canonical=False
+
+    Args:
+        ddi_fetcher: Stage 2 DDI lookup engine.
+        n_pairs: Number of N=2 interacting pairs to sample.
+        rng: Deterministic stage random number generator.
+        alias_rxcuis: Set of RxCUIs that have at least one non-canonical alias.
+            Leave None for Stage 1 (Canonical); pass alias set for Stage 3 & Stage 4.
+        allow_one_canonical: Only used when alias_rxcuis is provided.
+            - True (Stage 3): allows 1 drug in the pair to lack an alias (it becomes Canonical).
+            - False (Stage 4): requires both drugs in the pair to have aliases.
+        exclude_group_keys: Optional set of frozenset[str] drug combinations already
+            sampled in earlier stages, preventing duplicate drug sets across stages.
+
+    Returns:
+        List of RawTopologyGroup objects with topology='pair' (N=2).
+    """
     if n_pairs <= 0:
         return []
 
@@ -240,7 +355,29 @@ def sample_pair_with_distractor(
     allow_one_canonical: bool = False,
     exclude_group_keys: AbstractSet[frozenset[str]] | None = None,
 ) -> list[RawTopologyGroup]:
-    """Sample N = 3 groups containing 1 interacting pair + 1 verified non-interacting distractor."""
+    """Sample N = 3 groups containing 1 interacting pair + 1 verified non-interacting distractor.
+
+    Shared by:
+        - Stage 1 (OneInteractionSampler): alias_rxcuis=None
+        - Stage 3 (MixedComplexitySampler): alias_rxcuis=..., allow_one_canonical=True
+        - Stage 4 (HighLevelSampler): alias_rxcuis=..., allow_one_canonical=False
+
+    Args:
+        ddi_fetcher: Stage 2 DDI lookup engine.
+        n_groups: Number of N=3 (pair + distractor) groups to sample.
+        rng: Deterministic stage random number generator.
+        alias_rxcuis: Set of RxCUIs that have at least one non-canonical alias.
+            Leave None for Stage 1 (Canonical); pass alias set for Stage 3 & Stage 4.
+        allow_one_canonical: Only used when alias_rxcuis is provided.
+            - True (Stage 3): at least 2 of the 3 drugs must have aliases (1 becomes Canonical).
+            - False (Stage 4): all 3 drugs (the interacting pair + the distractor) must have aliases.
+        exclude_group_keys: Optional set of frozenset[str] 3-drug combinations already
+            sampled in earlier stages, preventing duplicate drug sets across stages.
+
+    Returns:
+        List of RawTopologyGroup objects with topology='one_interaction_multi' (N=3,
+        1 interacting pair, 2 verified non-interacting pairs).
+    """
     if n_groups <= 0:
         return []
 
@@ -282,6 +419,7 @@ def sample_pair_with_distractor(
                 exclude_group_keys is not None and key in exclude_group_keys
             ):
                 continue
+            # Distractor d must be verified non-interacting with BOTH a and b
             if not (
                 ddi_fetcher.is_non_interacting_pair(a, d)
                 and ddi_fetcher.is_non_interacting_pair(b, d)
@@ -338,7 +476,31 @@ def sample_chains(
     allow_one_canonical: bool = False,
     exclude_group_keys: AbstractSet[frozenset[str]] | None = None,
 ) -> list[RawTopologyGroup]:
-    """Sample N = 3 open chains (2 interactions + 1 non-interaction) and closed triangles (3 interactions)."""
+    """Sample N = 3 open chains (A-B-C, 2 DDIs + 1 non-DDI) and closed triangles (3 DDIs).
+
+    Shared by:
+        - Stage 2 (ChainedInteractionSampler): alias_rxcuis=None
+        - Stage 3 (MixedComplexitySampler): alias_rxcuis=..., allow_one_canonical=True
+        - Stage 4 (HighLevelSampler): alias_rxcuis=..., allow_one_canonical=False
+
+    Args:
+        ddi_fetcher: Stage 2 DDI lookup engine.
+        n_open: Number of N=3 'open_chain' groups to sample (hub B interacts with A and C;
+            A and C are verified non-interacting).
+        n_triangle: Number of N=3 'triangle' groups to sample (all 3 pairs A-B, B-C, A-C interact).
+        rng: Deterministic stage random number generator.
+        alias_rxcuis: Set of RxCUIs that have at least one non-canonical alias.
+            Leave None for Stage 2 (Canonical); pass alias set for Stage 3 & Stage 4.
+        allow_one_canonical: Only used when alias_rxcuis is provided.
+            - True (Stage 3): at least 2 of the 3 drugs in the chain must have aliases.
+            - False (Stage 4): all 3 drugs in the chain must have aliases.
+        exclude_group_keys: Optional set of frozenset[str] 3-drug combinations already
+            sampled in earlier stages, preventing duplicate drug sets across stages.
+
+    Returns:
+        List of RawTopologyGroup objects containing n_open 'open_chain' groups followed
+        by n_triangle 'triangle' groups.
+    """
     selected: list[RawTopologyGroup] = []
     seen_keys: set[frozenset[str]] = set()
 
@@ -392,6 +554,7 @@ def sample_chains(
                         continue
 
                     if require_ac_interacts:
+                        # Closed triangle: (a, c) must also interact
                         if not ddi_fetcher.get_ddi(a, c):
                             continue
                         inter = tuple(
@@ -405,6 +568,7 @@ def sample_chains(
                         )
                         non_inter: tuple[tuple[str, str], ...] = ()
                     else:
+                        # Open chain: (a, c) must be verified non-interacting
                         if not ddi_fetcher.is_non_interacting_pair(a, c):
                             continue
                         inter = tuple(

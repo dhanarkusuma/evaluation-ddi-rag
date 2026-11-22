@@ -28,6 +28,13 @@ class MixedComplexitySampler:
         surface_assigner: SurfaceAssigner,
         config: SamplingConfig | None = None,
     ) -> None:
+        """Initialize Stage 3 sampler.
+
+        Args:
+            ddi_fetcher: Stage 2 DDI lookup engine.
+            surface_assigner: Reference-concept surface assigner for Brand/Product/Synonym lookup.
+            config: Optional SamplingConfig controlling seed and sample counts.
+        """
         self.ddi_fetcher = ddi_fetcher
         self.surface_assigner = surface_assigner
         self.config = config or SamplingConfig()
@@ -37,14 +44,27 @@ class MixedComplexitySampler:
         *,
         exclude_group_keys: AbstractSet[frozenset[str]] | None = None,
     ) -> list[SampledGroup]:
-        """Execute deterministic sampling of mixed complexity groups."""
+        """Execute deterministic sampling of mixed complexity groups.
+
+        Args:
+            exclude_group_keys: Optional set of frozenset[str] RxCUI combinations
+                already sampled by Stages 1-2 (passed by `generate_sampled_groups`
+                in `pipeline.py` to guarantee zero duplicate drug sets across stages).
+                Leave None when running Stage 3 standalone.
+
+        Returns:
+            List of SampledGroup objects where each group has 1 Canonical entity
+            and (N - 1) non-canonical Alias entities (Brand, Product, or Synonym).
+        """
         rng = derive_stage_rng(self.config.seed, "mixed_complexity")
         sa = self.surface_assigner
 
+        # Precompute set of all substances that have at least one Brand, Synonym, or Product
         alias_rxcuis = frozenset(
             cui for cui in self.ddi_fetcher.buffer.substance_loader if sa.has_alias(cui)
         )
 
+        # allow_one_canonical=True means at least (N - 1) drugs in the group must be in alias_rxcuis
         raw_pairs = sample_pairs(
             self.ddi_fetcher,
             self.config.n_mixed_pairs,
@@ -76,6 +96,7 @@ class MixedComplexitySampler:
         sampled_groups: list[SampledGroup] = []
         for idx, raw in enumerate(raw_pairs + raw_multi + raw_chained, 1):
             rxcuis = list(raw.rxcuis)
+            # If 1 drug in the group lacks an alias, pin the Canonical slot to that drug
             no_alias_indices = [
                 i for i, c in enumerate(rxcuis) if c not in alias_rxcuis
             ]
