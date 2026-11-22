@@ -44,25 +44,25 @@ class SampledGroup:
 
 @dataclass(frozen=True, slots=True)
 class SamplingConfig:
-    """Deterministic configuration for Stage 3 sampling stages (stages 1-4)."""
+    """Deterministic configuration for DDI evaluation dataset sampling."""
 
     seed: int = 42
 
-    # Stage 1: Canonical single-interaction (N=2 pair, N=3 pair+distractor)
+    # Stage 1: Canonical single interaction
     n_one_interaction: int = 100
     n_one_interaction_multi: int = 50
 
-    # Stage 2: Canonical chained interaction (N=3 only)
+    # Stage 2: Canonical chained interaction (N=3)
     n_chained_open: int = 50
     n_chained_triangle: int = 50
 
-    # Stage 3: Mixed surface (1 Canonical + rest Alias; N=2 & N=3)
+    # Stage 3: Mixed surface (1 Canonical + rest Alias)
     n_mixed_pairs: int = 50
     n_mixed_one_interaction_multi: int = 25
     n_mixed_open: int = 25
     n_mixed_triangle: int = 25
 
-    # Stage 4: Full alias (100% Brand / Synonym / Product; N=2 & N=3)
+    # Stage 4: Full alias (100% Brand / Synonym / Product)
     n_high_level_pairs: int = 50
     n_high_level_one_interaction_multi: int = 25
     n_high_level_open: int = 25
