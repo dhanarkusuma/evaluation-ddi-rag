@@ -206,6 +206,7 @@ def _collect_pair_buckets(
                 added = False
                 for pin in pins:
                     # Only inherit when (other_in, pin) has NO explicit DDI record
+                    # skip when some of pin's participant has ddi record
                     if pin in other_partners:
                         continue
                     inh_pair = (min(other_in, pin), max(other_in, pin))

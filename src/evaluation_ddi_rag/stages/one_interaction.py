@@ -64,6 +64,8 @@ class OneInteractionSampler:
         )
 
         sampled_groups: list[SampledGroup] = []
+
+        # merge result
         for idx, raw in enumerate(raw_pairs + raw_multi, 1):
             entities = tuple(
                 sorted(
