@@ -97,11 +97,11 @@ def load_brand_and_product_ref_concepts(
 
             try:
                 in_list = ast.literal_eval(raw_in) if raw_in else []
-            except Exception:
+            except (ValueError, SyntaxError):
                 in_list = []
             try:
                 pin_list = ast.literal_eval(raw_pin) if raw_pin else []
-            except Exception:
+            except (ValueError, SyntaxError):
                 pin_list = []
 
             in_cuis = frozenset(

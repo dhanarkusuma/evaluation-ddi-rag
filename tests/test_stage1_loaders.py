@@ -53,9 +53,15 @@ def test_brand_ref_concept_filters(knowledge_buffer: KnowledgeBuffer) -> None:
 
     # Multi-substance homogeneous brand (Edarbyclor: azilsartan + chlorthalidone)
     # Indexed under both constituent INs and constituent PIN
-    assert "Edarbyclor" in knowledge_buffer.brand_ref_concept.get("1091643", ())  # azilsartan (IN)
-    assert "Edarbyclor" in knowledge_buffer.brand_ref_concept.get("2409", ())     # chlorthalidone (IN)
-    assert "Edarbyclor" in knowledge_buffer.brand_ref_concept.get("1091642", ())  # azilsartan medoxomil (PIN)
+    assert "Edarbyclor" in knowledge_buffer.brand_ref_concept.get(
+        "1091643", ()
+    )  # azilsartan (IN)
+    assert "Edarbyclor" in knowledge_buffer.brand_ref_concept.get(
+        "2409", ()
+    )  # chlorthalidone (IN)
+    assert "Edarbyclor" in knowledge_buffer.brand_ref_concept.get(
+        "1091642", ()
+    )  # azilsartan medoxomil (PIN)
     # But NOT a single-ingredient brand
     assert "Edarbyclor" not in knowledge_buffer.single_in_brands
     assert "Edarbyclor" not in knowledge_buffer.single_pin_brands
@@ -72,12 +78,16 @@ def test_product_ref_concept_coverage(knowledge_buffer: KnowledgeBuffer) -> None
 
     # Edarbyclor tablet product appears under constituent ingredients
     edarbyclor_prods_in = [
-        p for p in knowledge_buffer.product_ref_concept.get("1091643", ()) if "Edarbyclor" in p
+        p
+        for p in knowledge_buffer.product_ref_concept.get("1091643", ())
+        if "Edarbyclor" in p
     ]
     assert len(edarbyclor_prods_in) > 0
 
     edarbyclor_prods_pin = [
-        p for p in knowledge_buffer.product_ref_concept.get("1091642", ()) if "Edarbyclor" in p
+        p
+        for p in knowledge_buffer.product_ref_concept.get("1091642", ())
+        if "Edarbyclor" in p
     ]
     assert len(edarbyclor_prods_pin) > 0
 
@@ -159,10 +169,14 @@ def test_knowledge_buffer_immutable_tuples_and_pure_rxnorm_ref(
     assert len(knowledge_buffer.precise_ref_concept) == 2_480
 
     # Retains both participating and non-participating PINs in pure RxNorm reference table
-    lower_om_pins = [p.lower() for p in knowledge_buffer.precise_ref_concept.get("7646", ())]
+    lower_om_pins = [
+        p.lower() for p in knowledge_buffer.precise_ref_concept.get("7646", ())
+    ]
     assert "omeprazole magnesium" in lower_om_pins
 
-    lower_trast_pins = [p.lower() for p in knowledge_buffer.precise_ref_concept.get("224905", ())]
+    lower_trast_pins = [
+        p.lower() for p in knowledge_buffer.precise_ref_concept.get("224905", ())
+    ]
     assert "ado-trastuzumab emtansine" in lower_trast_pins
     assert "trastuzumab deruxtecan" in lower_trast_pins
 

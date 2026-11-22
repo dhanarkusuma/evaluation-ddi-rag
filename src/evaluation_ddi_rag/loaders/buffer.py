@@ -163,7 +163,7 @@ class KnowledgeBuffer:
         in_pin_pairs = 0
         pin_pin_pairs = 0
 
-        for cui_a, cui_b in self.ddi_loader.keys():
+        for cui_a, cui_b in self.ddi_loader:
             concept_a = self.rxcui_to_substance_concept.get(cui_a)
             concept_b = self.rxcui_to_substance_concept.get(cui_b)
             tty_a = concept_a.tty if concept_a is not None else ""

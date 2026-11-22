@@ -42,7 +42,9 @@ def load_ddi_dataset(
 
     unresolved_facts_per_pair: dict[tuple[str, str], list[CategorySeverity]] = {}
     seen_unresolved_facts: dict[tuple[str, str], set[tuple[str, str, str]]] = {}
-    unresolved_participants: dict[tuple[str, str], tuple[DDIParticipant, DDIParticipant]] = {}
+    unresolved_participants: dict[
+        tuple[str, str], tuple[DDIParticipant, DDIParticipant]
+    ] = {}
 
     total_raw_rows = 0
     resolved_rows = 0
@@ -76,8 +78,12 @@ def load_ddi_dataset(
                 if not drug_a or not drug_b or not severity_raw:
                     continue
 
-                rxcui_a = rxcui_substance_resolver.get(drug_a) or synonym_ref_loader.get(drug_a)
-                rxcui_b = rxcui_substance_resolver.get(drug_b) or synonym_ref_loader.get(drug_b)
+                rxcui_a = rxcui_substance_resolver.get(
+                    drug_a
+                ) or synonym_ref_loader.get(drug_a)
+                rxcui_b = rxcui_substance_resolver.get(
+                    drug_b
+                ) or synonym_ref_loader.get(drug_b)
 
                 severity: SeverityLevel = severity_raw  # type: ignore[assignment]
                 category_fact = CategorySeverity(
@@ -100,16 +106,26 @@ def load_ddi_dataset(
                     unresolved_rows += 1
                     unres_pair_key = (min(id_a, id_b), max(id_a, id_b))
                     if id_a < id_b:
-                        part_a = DDIParticipant(ddinter_id=id_a, drug_name=raw_drug_a, rxcui=rxcui_a)
-                        part_b = DDIParticipant(ddinter_id=id_b, drug_name=raw_drug_b, rxcui=rxcui_b)
+                        part_a = DDIParticipant(
+                            ddinter_id=id_a, drug_name=raw_drug_a, rxcui=rxcui_a
+                        )
+                        part_b = DDIParticipant(
+                            ddinter_id=id_b, drug_name=raw_drug_b, rxcui=rxcui_b
+                        )
                     else:
-                        part_a = DDIParticipant(ddinter_id=id_b, drug_name=raw_drug_b, rxcui=rxcui_b)
-                        part_b = DDIParticipant(ddinter_id=id_a, drug_name=raw_drug_a, rxcui=rxcui_a)
+                        part_a = DDIParticipant(
+                            ddinter_id=id_b, drug_name=raw_drug_b, rxcui=rxcui_b
+                        )
+                        part_b = DDIParticipant(
+                            ddinter_id=id_a, drug_name=raw_drug_a, rxcui=rxcui_a
+                        )
 
                     seen_unres = seen_unresolved_facts.setdefault(unres_pair_key, set())
                     if fact_key not in seen_unres:
                         seen_unres.add(fact_key)
-                        unresolved_facts_per_pair.setdefault(unres_pair_key, []).append(category_fact)
+                        unresolved_facts_per_pair.setdefault(unres_pair_key, []).append(
+                            category_fact
+                        )
                         if unres_pair_key not in unresolved_participants:
                             unresolved_participants[unres_pair_key] = (part_a, part_b)
 

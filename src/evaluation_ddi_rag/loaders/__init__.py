@@ -14,14 +14,14 @@ from evaluation_ddi_rag.loaders.resolver import (
 )
 
 __all__ = [
+    "DDILoaderResult",
     "KnowledgeBuffer",
     "ReferenceConceptsResult",
+    "SubstanceResolverResult",
     "load_brand_and_product_ref_concepts",
+    "load_ddi_dataset",
     "load_precise_ref_concept",
     "load_reference_concepts",
-    "DDILoaderResult",
-    "load_ddi_dataset",
-    "SubstanceResolverResult",
     "load_resolver_buffer",
     "load_substances_and_resolvers",
     "load_synonyms",

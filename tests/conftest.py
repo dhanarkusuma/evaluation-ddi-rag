@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import pytest
+
 from evaluation_ddi_rag.config import DatasetConfig
 from evaluation_ddi_rag.fetchers.ddi_fetcher import DDIFetcher
 from evaluation_ddi_rag.loaders.buffer import KnowledgeBuffer

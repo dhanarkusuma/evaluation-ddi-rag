@@ -4,8 +4,8 @@ import argparse
 import json
 import sys
 import time
+from collections.abc import Sequence
 from pathlib import Path
-from typing import Sequence
 
 from evaluation_ddi_rag.config import DatasetConfig
 from evaluation_ddi_rag.loaders.buffer import KnowledgeBuffer
@@ -16,7 +16,10 @@ __version__ = "0.1.0"
 def _format_table(title: str, rows: list[tuple[str, str | int]]) -> str:
     """Format key-value rows as a clean ASCII report table."""
     col1_width = max(len(label) for label, _ in rows) + 2
-    col2_width = max(len(f"{val:,}" if isinstance(val, int) else str(val)) for _, val in rows) + 2
+    col2_width = (
+        max(len(f"{val:,}" if isinstance(val, int) else str(val)) for _, val in rows)
+        + 2
+    )
     total_width = col1_width + col2_width + 5
 
     divider = "=" * total_width
@@ -49,8 +52,11 @@ def cmd_summary(args: argparse.Namespace) -> int:
     except FileNotFoundError as e:
         print(f"[ERROR] Failed to load configuration: {e}", file=sys.stderr)
         return 1
-    except Exception as e:
-        print(f"[ERROR] Unexpected error while loading KnowledgeBuffer: {e}", file=sys.stderr)
+    except Exception as e:  # noqa: BLE001
+        print(
+            f"[ERROR] Unexpected error while loading KnowledgeBuffer: {e}",
+            file=sys.stderr,
+        )
         return 1
     t1 = time.perf_counter()
 
@@ -77,7 +83,10 @@ def cmd_summary(args: argparse.Namespace) -> int:
         ("  - IN ↔ PIN Pairs", summary_data["in_pin_pairs"]),
         ("  - PIN ↔ PIN Pairs", summary_data["pin_pin_pairs"]),
         ("DDInter Unresolved Rows", summary_data["unresolved_ddi_rows"]),
-        ("DDInter Unresolved Unique Pairs", summary_data["unique_unresolved_ddi_pairs"]),
+        (
+            "DDInter Unresolved Unique Pairs",
+            summary_data["unique_unresolved_ddi_pairs"],
+        ),
         ("DDInter Total Raw Rows", summary_data["total_raw_ddi_rows"]),
         ("Load Time (seconds)", f"{t1 - t0:.2f}s"),
     ]

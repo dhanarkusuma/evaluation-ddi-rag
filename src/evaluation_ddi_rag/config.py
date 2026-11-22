@@ -51,7 +51,10 @@ class DatasetConfig:
             ("RXNORM_INGREDIENTS", self.rxnorm_ingredients),
             ("RXNORM_PRECISE_INGREDIENT", self.rxnorm_precise_ingredient),
             ("RXNORM_INGREDIENT_SYNONYMS", self.rxnorm_ingredient_synonyms),
-            ("RXNORM_PRECISE_INGREDIENT_SYNONYMS", self.rxnorm_precise_ingredient_synonyms),
+            (
+                "RXNORM_PRECISE_INGREDIENT_SYNONYMS",
+                self.rxnorm_precise_ingredient_synonyms,
+            ),
             ("RXNORM_BRAND_PRODUCTS", self.rxnorm_brand_products),
         ]
         for name, path in paths:
@@ -61,12 +64,18 @@ class DatasetConfig:
                 )
 
     @classmethod
-    def from_env(cls, env_path: str | Path | None = ".env", base_dir: Path | None = None) -> DatasetConfig:
+    def from_env(
+        cls, env_path: str | Path | None = ".env", base_dir: Path | None = None
+    ) -> DatasetConfig:
         """Load dataset configuration from environment variables or .env file with defaults."""
         root_dir = Path(base_dir) if base_dir else Path.cwd()
         file_env: dict[str, str] = {}
         if env_path is not None:
-            resolved_env_path = root_dir / env_path if not Path(env_path).is_absolute() else Path(env_path)
+            resolved_env_path = (
+                root_dir / env_path
+                if not Path(env_path).is_absolute()
+                else Path(env_path)
+            )
             file_env = _load_env_file(resolved_env_path)
 
         def _get_path(key: str, default: str) -> Path:
@@ -76,12 +85,16 @@ class DatasetConfig:
 
         return cls(
             ddi_inter_dataset=_get_path("DDI_INTER_DATASET", "datasets/ddinter2.0"),
-            rxnorm_ingredients=_get_path("RXNORM_INGREDIENTS", "datasets/rxnorm/rx_norm_ingredients.csv"),
+            rxnorm_ingredients=_get_path(
+                "RXNORM_INGREDIENTS", "datasets/rxnorm/rx_norm_ingredients.csv"
+            ),
             rxnorm_precise_ingredient=_get_path(
-                "RXNORM_PRECISE_INGREDIENT", "datasets/rxnorm/rx_norm_normalize_precise_ingredients.csv"
+                "RXNORM_PRECISE_INGREDIENT",
+                "datasets/rxnorm/rx_norm_normalize_precise_ingredients.csv",
             ),
             rxnorm_ingredient_synonyms=_get_path(
-                "RXNORM_INGREDIENT_SYNONYMS", "datasets/rxnorm/rx_norm_ingredient_synonyms.csv"
+                "RXNORM_INGREDIENT_SYNONYMS",
+                "datasets/rxnorm/rx_norm_ingredient_synonyms.csv",
             ),
             rxnorm_precise_ingredient_synonyms=_get_path(
                 "RXNORM_PRECISE_INGREDIENT_SYNONYMS",
