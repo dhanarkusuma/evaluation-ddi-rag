@@ -6,23 +6,13 @@ from evaluation_ddi_rag.fetchers.ddi_fetcher import DDIFetcher
 from evaluation_ddi_rag.stages._topology import (
     build_canonical_entity,
     derive_stage_rng,
-    sample_chained_topologies,
+    sample_chains,
 )
 from evaluation_ddi_rag.stages.models import SampledGroup, SamplingConfig
 
 
 class ChainedInteractionSampler:
-    """Stage 2: Sample chained multi-drug interaction groups (N = 3, Canonical).
-
-    Constructs:
-    1. Open chains (N = 3, topology='open_chain'): B is hub, interacts with A and C;
-       (A, C) is verified non-interacting via ddi_fetcher.is_non_interacting_pair().
-    2. Closed triangles (N = 3, topology='triangle'): B is hub, interacts with A and C;
-       (A, C) interacts (len(get_ddi(A, C)) > 0).
-
-    Pure DDIFetcher dependency (zero surface assignment or REF table coupling).
-    Covers 100% of ddi_loader (1,606 participants).
-    """
+    """Stage 2: Sample N = 3 open-chain and closed-triangle interaction groups (Canonical)."""
 
     def __init__(
         self,
@@ -40,17 +30,11 @@ class ChainedInteractionSampler:
         """Execute deterministic sampling of chained interaction groups (N = 3)."""
         rng = derive_stage_rng(self.config.seed, "chained_interaction")
 
-        raw_chained = sample_chained_topologies(
+        raw_chained = sample_chains(
             self.ddi_fetcher,
             n_open=self.config.n_chained_open,
             n_triangle=self.config.n_chained_triangle,
-            max_entity_appearances=self.config.max_entity_appearances,
-            max_attempts=self.config.max_attempts,
             rng=rng,
-            n_chained_multi=0,
-            chained_multi_sizes=(),
-            substance_filter=None,
-            group_filter=None,
             exclude_group_keys=exclude_group_keys,
         )
 

@@ -12,9 +12,9 @@ class DDIFetcher:
     """Unified Stage 2 DDI lookup and pair-relationship resolver.
 
     Backed by KnowledgeBuffer's ddi_loader (133,455 canonical pairs) and
-    substance_loader (18,377 IN + PIN RxCUIs). Enforces strict PIN ground-truth
-    semantics and provides O(1) lookup tables for Stage 3 sampling stages.
-    Decoupled from Reference Concepts (REF) per architecture specifications.
+    substance_loader (18,377 IN + PIN RxCUIs). Enforces explicit PIN precedence
+    with downward IN -> PIN fallback inheritance (Rule 1 & Rule 2) and zero
+    upward PIN -> IN projection.
     """
 
     buffer: KnowledgeBuffer
@@ -82,12 +82,16 @@ class DDIFetcher:
         """Return canonical root IN RxCUI for given substance."""
         return self.buffer.pin_to_in_rxcui.get(rxcui, rxcui)
 
+    def get_child_pins(self, in_rxcui: str) -> tuple[str, ...]:
+        """Return child PIN RxCUIs mapped to a parent IN RxCUI."""
+        return self.buffer.in_to_pin_rxcuis.get(in_rxcui, ())
+
     def is_in_vocabulary(self, rxcui: str) -> bool:
         """Return True iff rxcui exists in the substance vocabulary (IN + PIN)."""
         return rxcui in self.buffer.substance_loader
 
     def is_ddi_participant(self, rxcui: str) -> bool:
-        """Return True iff rxcui participates in at least one resolved DDI pair."""
+        """Return True iff rxcui participates in at least one explicit DDI pair."""
         return rxcui in self.ddi_participants
 
     def get_participant_substances(self) -> frozenset[str]:
@@ -97,7 +101,7 @@ class DDIFetcher:
         return self.ddi_participants
 
     def get_non_participant_substances(self) -> frozenset[str]:
-        """Return substances from vocabulary that do not participate in any resolved DDI pair."""
+        """Return substances from vocabulary that do not participate in any explicit DDI pair."""
         non_participants = self.buffer.substance_loader - self.ddi_participants
         if self.exclude_potential_positive_ins:
             non_participants = non_participants - self.potential_positive_parent_ins
@@ -105,40 +109,41 @@ class DDIFetcher:
 
     # --- Positive Pair & Partner Lookups ---
 
-    def _effective_lookup_cui(self, rxcui: str) -> str:
-        """Return canonical lookup RxCUI for DDI pair resolution.
-
-        Active DDI participants (all 1,554 INs and 52 PINs in DDInter 2.0)
-        always resolve strictly to themselves (never projected to parent IN).
-        Non-participant entities (Brands, Products, non-participating salt PINs)
-        resolve to parent IN.
-        """
-        if rxcui in self.ddi_participants:
-            return rxcui
-        return self.root_in(rxcui)
-
     def get_ddi(self, rxcui_a: str, rxcui_b: str) -> list[CategorySeverity]:
         """Fetch interaction facts between substance rxcui_a and rxcui_b.
 
-        1. Exact pair lookup first (IN-IN, IN-PIN, PIN-PIN).
-        2. Non-participant entity resolution (e.g. Brand/Product or non-participating PIN)
-           to parent IN. Participating PIN substances are strictly isolated and never projected.
+        Rule 1 (Explicit Precedence): Exact pair lookup first (IN-IN, IN-PIN, PIN-PIN).
+            Explicit PIN-level records never get overwritten by parent IN records.
+        Rule 2 (Fallback Inheritance): When explicit PIN-level records are absent,
+            inherit from parent IN (single-side IN fallback first, then both-sides IN fallback).
+            Never projects upward from PIN to IN, and preserves original source & severity.
         """
         if rxcui_a == rxcui_b:
             return []
 
-        pair_key = (min(rxcui_a, rxcui_b), max(rxcui_a, rxcui_b))
+        a, b = (rxcui_a, rxcui_b) if rxcui_a < rxcui_b else (rxcui_b, rxcui_a)
+        pair_key = (a, b)
         if pair_key in self.buffer.ddi_loader:
             return self.buffer.ddi_loader[pair_key]
 
-        resolved_a = self._effective_lookup_cui(rxcui_a)
-        resolved_b = self._effective_lookup_cui(rxcui_b)
-        if resolved_a != resolved_b and (
-            resolved_a != rxcui_a or resolved_b != rxcui_b
-        ):
-            resolved_pair = (min(resolved_a, resolved_b), max(resolved_a, resolved_b))
-            if resolved_pair in self.buffer.ddi_loader:
-                return self.buffer.ddi_loader[resolved_pair]
+        root_a = self.root_in(a)
+        root_b = self.root_in(b)
+        if root_a == root_b:
+            return []
+
+        # Single-side IN fallbacks first (preserves explicit IN-PIN over generic IN-IN),
+        # then both-sides IN-IN fallback.
+        fallbacks: list[tuple[str, str]] = []
+        if root_b != b:
+            fallbacks.append((min(a, root_b), max(a, root_b)))
+        if root_a != a:
+            fallbacks.append((min(root_a, b), max(root_a, b)))
+        if root_a != a and root_b != b:
+            fallbacks.append((min(root_a, root_b), max(root_a, root_b)))
+
+        for fb_key in fallbacks:
+            if fb_key in self.buffer.ddi_loader:
+                return self.buffer.ddi_loader[fb_key]
 
         return []
 
@@ -158,7 +163,7 @@ class DDIFetcher:
         return "IN-PIN"
 
     def iter_ddi_pairs(self) -> list[tuple[str, str]]:
-        """Iterate over all canonical DDI pairs in deterministic order."""
+        """Iterate over all explicit DDI pairs in deterministic order."""
         return sorted(self.buffer.ddi_loader.keys())
 
     def get_interacting_partners(self, rxcui: str) -> frozenset[str]:
