@@ -8,6 +8,14 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from evaluation_ddi_rag.config import DatasetConfig
+from evaluation_ddi_rag.document_linker import (
+    DocumentLinker,
+    DocumentLinkerConfig,
+    JsonlDocumentBuffer,
+    SurfaceLinkingIndex,
+    load_sampled_groups,
+    write_linked_groups,
+)
 from evaluation_ddi_rag.fetchers.ddi_fetcher import DDIFetcher
 from evaluation_ddi_rag.loaders.buffer import KnowledgeBuffer
 from evaluation_ddi_rag.stages import (
@@ -151,6 +159,136 @@ def cmd_generate(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_link_docs(args: argparse.Namespace) -> int:
+    """Execute the 'link-docs' subcommand to link sampled groups to expected corpus documents."""
+    env_file = Path(args.env_file) if args.env_file else Path(".env")
+
+    if not args.json:
+        print(f"[INFO] Initializing configurations from: {env_file.resolve()}")
+
+    t0 = time.perf_counter()
+    try:
+        dataset_cfg = DatasetConfig.from_env(env_path=env_file)
+        linker_cfg = DocumentLinkerConfig.from_env(
+            env_path=env_file,
+            knowledge_level=args.knowledge_level,
+            document_dir=args.document_dir,
+            sample_group_path=args.input,
+            strict_validation=not args.no_strict,
+            include_distractor_bridges=args.include_distractors,
+        )
+
+        if not args.json:
+            print("[INFO] Loading KnowledgeBuffer (Stage 1)...")
+        buffer = KnowledgeBuffer.from_config(dataset_cfg)
+
+        if not args.json:
+            print("[INFO] Initializing DDIFetcher and SurfaceLinkingIndex...")
+        ddi_fetcher = DDIFetcher.from_buffer(buffer)
+        surface_index = SurfaceLinkingIndex.from_config(dataset_cfg, buffer)
+
+        if not args.json:
+            print(
+                f"[INFO] Loading {linker_cfg.knowledge_level} JsonlDocumentBuffer from: {linker_cfg.document_file.resolve()}"
+            )
+        doc_store = JsonlDocumentBuffer.from_config(linker_cfg)
+
+        if not args.json:
+            print(
+                f"[INFO] Reading sampled groups from: {linker_cfg.sample_group_path.resolve()}"
+            )
+        raw_groups = load_sampled_groups(linker_cfg.sample_group_path)
+
+        linker = DocumentLinker(
+            knowledge_level=linker_cfg.knowledge_level,
+            fetcher=ddi_fetcher,
+            surface_index=surface_index,
+            doc_store=doc_store,
+            strict_validation=linker_cfg.strict_validation,
+            include_distractor_bridges=linker_cfg.include_distractor_bridges,
+        )
+
+        if not args.json:
+            print(f"[INFO] Linking {len(raw_groups)} evaluation groups...")
+        linked_records = linker.link_raw_groups(raw_groups)
+        summary = linker.summarize(linked_records)
+
+        output_path = (
+            Path(args.output)
+            if args.output
+            else Path(f"sampled_groups_{linker_cfg.knowledge_level.lower()}.jsonl")
+        )
+        write_linked_groups(linked_records, output_path, fmt=args.format)
+    except FileNotFoundError as e:
+        print(f"[ERROR] {e}", file=sys.stderr)
+        return 1
+    except ValueError as e:
+        print(f"[ERROR] {e}", file=sys.stderr)
+        return 1
+    except Exception as e:  # noqa: BLE001
+        print(
+            f"[ERROR] Unexpected error while linking documents: {e}",
+            file=sys.stderr,
+        )
+        return 1
+    t1 = time.perf_counter()
+
+    if args.json:
+        payload = {
+            "elapsed_seconds": round(t1 - t0, 3),
+            "output_file": str(output_path),
+            "summary": summary.to_dict(),
+        }
+        print(json.dumps(payload, indent=2))
+        return 0
+
+    rows: list[tuple[str, str | int]] = [
+        ("Knowledge Level", summary.knowledge_level),
+        ("Corpus Documents Loaded", summary.corpus_doc_count),
+        ("Total Groups Linked", summary.total_groups),
+        ("Total Expected Documents", summary.total_expected_docs),
+        ("  - DDI Documents", summary.counts_by_doc_type.get("DDI", 0)),
+        ("  - INGREDIENT Documents", summary.counts_by_doc_type.get("INGREDIENT", 0)),
+        ("  - PRODUCT Documents", summary.counts_by_doc_type.get("PRODUCT", 0)),
+        ("  - IN-IN Pairs", summary.counts_by_resolution_type.get("IN-IN", 0)),
+        (
+            "  - IN-PIN-EXPLICIT Pairs",
+            summary.counts_by_resolution_type.get("IN-PIN-EXPLICIT", 0),
+        ),
+        (
+            "  - IN-PIN-INHERITED Pairs",
+            summary.counts_by_resolution_type.get("IN-PIN-INHERITED", 0),
+        ),
+        (
+            "  - PIN-PIN-EXPLICIT Pairs",
+            summary.counts_by_resolution_type.get("PIN-PIN-EXPLICIT", 0),
+        ),
+        (
+            "  - PIN-PIN-INHERITED-PARTIAL",
+            summary.counts_by_resolution_type.get("PIN-PIN-INHERITED-PARTIAL", 0),
+        ),
+        (
+            "  - PIN-PIN-INHERITED",
+            summary.counts_by_resolution_type.get("PIN-PIN-INHERITED", 0),
+        ),
+        ("Surface-Narrowed Entities", summary.surface_narrowed_entity_count),
+        ("Retargeted Interactions", summary.retargeted_interaction_count),
+        ("Ambiguous Multi-PIN Surfaces", summary.ambiguous_pin_surface_count),
+        ("Dual-Branch Inherited Ties", summary.dual_branch_inherited_count),
+        ("Validation Errors", summary.validation_error_count),
+        ("Output File", str(output_path)),
+        ("Elapsed Time (seconds)", f"{t1 - t0:.2f}s"),
+    ]
+    print(
+        "\n"
+        + _format_table(
+            f"DocumentLinker Summary Statistics ({summary.knowledge_level})", rows
+        )
+        + "\n"
+    )
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     """Build the command-line argument parser."""
     parser = argparse.ArgumentParser(
@@ -218,6 +356,72 @@ def build_parser() -> argparse.ArgumentParser:
         help="Deterministic random seed",
     )
     generate_parser.set_defaults(func=cmd_generate)
+
+    # Subcommand: link-docs
+    link_parser = subparsers.add_parser(
+        "link-docs",
+        help="Link sampled groups to corpus documents across K0, K1, or K2",
+        description="Enrich Stage 3 sampled groups with validated ground-truth corpus expected_docs for K0/K1/K2 retrieval evaluation.",
+        formatter_class=argparse.ArgumentDefaultsHelpFormatter,
+    )
+    link_parser.add_argument(
+        "--env-file",
+        type=str,
+        default=".env",
+        help="Path to custom .env file",
+    )
+    link_parser.add_argument(
+        "--input",
+        "-i",
+        type=str,
+        default=None,
+        help="Input sampled groups file path (overrides SAMPLE_GROUP_PATH)",
+    )
+    link_parser.add_argument(
+        "--output",
+        "-o",
+        type=str,
+        default=None,
+        help="Output file path (default: sampled_groups_<level>.jsonl)",
+    )
+    link_parser.add_argument(
+        "--knowledge-level",
+        type=str,
+        default=None,
+        help="Target knowledge level: K0, K1, or K2 (overrides KNOWLEDGE_LEVEL)",
+    )
+    link_parser.add_argument(
+        "--document-dir",
+        type=str,
+        default=None,
+        help="Base corpus directory (overrides DOCUMENT_DIR)",
+    )
+    link_parser.add_argument(
+        "--format",
+        type=str,
+        choices=["auto", "jsonl", "json"],
+        default="auto",
+        help="Output format: auto, jsonl, or json",
+    )
+    link_parser.add_argument(
+        "--include-distractors",
+        action="store_true",
+        default=False,
+        help="Include bridge documents for non-interacting distractor entities",
+    )
+    link_parser.add_argument(
+        "--no-strict",
+        action="store_true",
+        default=False,
+        help="Collect validation errors instead of raising immediately",
+    )
+    link_parser.add_argument(
+        "--json",
+        action="store_true",
+        default=False,
+        help="Output summary statistics as formatted JSON",
+    )
+    link_parser.set_defaults(func=cmd_link_docs)
 
     return parser
 
