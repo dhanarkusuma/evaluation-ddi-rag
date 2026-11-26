@@ -1,13 +1,18 @@
 [project]
 name = "evaluation-ddi-rag"
-version = "0.1.0"
-description = "Add your description here"
+version = "0.2.0"
+description = "Comparative Evaluation & Dataset Generation Platform for Hybrid DDI-RAG vs. KG-DDI-QA"
 readme = "README.md"
 authors = [
     { name = "Dhanar Kusuma", email = "dhanar.j.kusuma@gmail.com" }
 ]
 requires-python = ">=3.11"
-dependencies = []
+dependencies = [
+    "google-genai>=1.0.0",
+    "httpx>=0.28.0",
+    "openai>=1.60.0",
+    "pydantic>=2.10.0",
+]
 
 [project.scripts]
 evaluation-ddi-rag = "evaluation_ddi_rag:main"

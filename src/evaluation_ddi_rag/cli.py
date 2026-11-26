@@ -24,7 +24,7 @@ from evaluation_ddi_rag.stages import (
     generate_sampled_groups,
 )
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 
 
 def _format_table(title: str, rows: list[tuple[str, str | int]]) -> str:

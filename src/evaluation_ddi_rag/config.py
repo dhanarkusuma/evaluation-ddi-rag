@@ -3,6 +3,10 @@ from __future__ import annotations
 import os
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Literal
+
+AdapterMode = Literal["jsonl", "cli", "http"]
+LLMProviderName = Literal["openai", "gemini", "openai_compatible", "mock"]
 
 DDI_CATEGORY_MAP: dict[str, str] = {
     "A": "Interaction involving alimentary tract and metabolism drugs",
@@ -103,4 +107,199 @@ class DatasetConfig:
             rxnorm_brand_products=_get_path(
                 "RXNORM_BRAND_PRODUCTS", "datasets/rxnorm/rx_norm_brand_products.csv"
             ),
+        )
+
+
+def _resolve_env_map(
+    env_path: str | Path | None = ".env", base_dir: Path | None = None
+) -> tuple[Path, dict[str, str]]:
+    """Resolve root directory and merged environment lookup dictionary."""
+    root_dir = Path(base_dir) if base_dir else Path.cwd()
+    file_env: dict[str, str] = {}
+    if env_path is not None:
+        resolved_env_path = (
+            root_dir / env_path
+            if not Path(env_path).is_absolute()
+            else Path(env_path)
+        )
+        file_env = _load_env_file(resolved_env_path)
+    return root_dir, file_env
+
+
+def _get_env_str(key: str, file_env: dict[str, str], default: str = "") -> str:
+    raw = os.environ.get(key)
+    if raw is not None and raw != "":
+        return raw
+    val = file_env.get(key)
+    if val is not None and val != "":
+        return val
+    return default
+
+
+def _get_optional_path(
+    key: str, file_env: dict[str, str], root_dir: Path
+) -> Path | None:
+    raw = _get_env_str(key, file_env, "")
+    if not raw:
+        return None
+    p = Path(raw)
+    return p if p.is_absolute() else root_dir / p
+
+
+@dataclass(frozen=True, slots=True)
+class AdapterConfig:
+    """Decoupled integration configuration for `ddi-rag` (`K2`) and `kg-ddi-qa`."""
+
+    hybrid_mode: AdapterMode = "jsonl"
+    hybrid_repo_dir: Path = Path("../ddi-rag")
+    hybrid_knowledge_level: str = "K2"
+    hybrid_k2_docs_path: Path = Path("output/K2/documents.jsonl")
+    hybrid_cache_5_3_path: Path | None = None
+    hybrid_cache_8_6_path: Path | None = None
+    hybrid_base_url: str | None = None
+
+    kg_mode: AdapterMode = "jsonl"
+    kg_repo_dir: Path = Path("../kg-ddi-qa")
+    kg_cache_path: Path | None = None
+    kg_base_url: str | None = None
+
+    timeout_seconds: float = 120.0
+
+    @classmethod
+    def from_env(
+        cls, env_path: str | Path | None = ".env", base_dir: Path | None = None
+    ) -> AdapterConfig:
+        root_dir, file_env = _resolve_env_map(env_path, base_dir)
+
+        def _rel_path(key: str, default: str) -> Path:
+            raw = _get_env_str(key, file_env, default)
+            p = Path(raw)
+            return p if p.is_absolute() else root_dir / p
+
+        h_mode_raw = _get_env_str("HYBRID_RAG_MODE", file_env, "jsonl").lower()
+        k_mode_raw = _get_env_str("KG_RAG_MODE", file_env, "jsonl").lower()
+        valid_modes = {"jsonl", "cli", "http"}
+        if h_mode_raw not in valid_modes:
+            raise ValueError(
+                f"Invalid HYBRID_RAG_MODE='{h_mode_raw}'. Expected one of {sorted(valid_modes)}."
+            )
+        if k_mode_raw not in valid_modes:
+            raise ValueError(
+                f"Invalid KG_RAG_MODE='{k_mode_raw}'. Expected one of {sorted(valid_modes)}."
+            )
+
+        h_mode: AdapterMode = h_mode_raw  # type: ignore[assignment]
+        k_mode: AdapterMode = k_mode_raw  # type: ignore[assignment]
+
+        return cls(
+            hybrid_mode=h_mode,
+            hybrid_repo_dir=_rel_path("HYBRID_RAG_REPO_DIR", "../ddi-rag"),
+            hybrid_knowledge_level=_get_env_str(
+                "HYBRID_RAG_KNOWLEDGE_LEVEL", file_env, "K2"
+            ).upper(),
+            hybrid_k2_docs_path=_rel_path(
+                "HYBRID_RAG_K2_DOCS_PATH", "output/K2/documents.jsonl"
+            ),
+            hybrid_cache_5_3_path=_get_optional_path(
+                "HYBRID_RAG_CACHE_5_3", file_env, root_dir
+            ),
+            hybrid_cache_8_6_path=_get_optional_path(
+                "HYBRID_RAG_CACHE_8_6", file_env, root_dir
+            ),
+            hybrid_base_url=_get_env_str("HYBRID_RAG_BASE_URL", file_env, "") or None,
+            kg_mode=k_mode,
+            kg_repo_dir=_rel_path("KG_RAG_REPO_DIR", "../kg-ddi-qa"),
+            kg_cache_path=_get_optional_path("KG_RAG_CACHE_PATH", file_env, root_dir),
+            kg_base_url=_get_env_str("KG_RAG_BASE_URL", file_env, "") or None,
+            timeout_seconds=float(
+                _get_env_str("ADAPTER_TIMEOUT_SECONDS", file_env, "120.0")
+            ),
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class QAConfig:
+    """Configuration for the locked `SharedLLMGenerator` used across all RAG arms."""
+
+    provider: LLMProviderName = "openai"
+    model: str = "gpt-4o-mini"
+    api_key: str = ""
+    temperature: float = 0.0
+    seed: int = 42
+    max_retries: int = 3
+    timeout_seconds: float = 60.0
+    base_url: str | None = None
+
+    @classmethod
+    def from_env(
+        cls, env_path: str | Path | None = ".env", base_dir: Path | None = None
+    ) -> QAConfig:
+        _, file_env = _resolve_env_map(env_path, base_dir)
+        prov_raw = _get_env_str("GENERATOR_PROVIDER", file_env, "openai").lower()
+        valid_providers = {"openai", "gemini", "openai_compatible", "mock"}
+        if prov_raw not in valid_providers:
+            raise ValueError(
+                f"Invalid GENERATOR_PROVIDER='{prov_raw}'. Expected one of {sorted(valid_providers)}."
+            )
+        provider: LLMProviderName = prov_raw  # type: ignore[assignment]
+        api_key = (
+            _get_env_str("GENERATOR_API_KEY", file_env, "")
+            or _get_env_str("OPENAI_API_KEY", file_env, "")
+            or _get_env_str("GEMINI_API_KEY", file_env, "")
+        )
+        return cls(
+            provider=provider,
+            model=_get_env_str("GENERATOR_MODEL", file_env, "gpt-4o-mini"),
+            api_key=api_key,
+            temperature=float(_get_env_str("GENERATOR_TEMPERATURE", file_env, "0.0")),
+            seed=int(_get_env_str("GENERATOR_SEED", file_env, "42")),
+            max_retries=int(_get_env_str("GENERATOR_MAX_RETRIES", file_env, "3")),
+            timeout_seconds=float(
+                _get_env_str("GENERATOR_TIMEOUT_SECONDS", file_env, "60.0")
+            ),
+            base_url=_get_env_str("GENERATOR_BASE_URL", file_env, "") or None,
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class JudgeConfig:
+    """Configuration for the blind `LLMJudge` evaluator."""
+
+    provider: LLMProviderName = "gemini"
+    model: str = "gemini-2.5-pro"
+    api_key: str = ""
+    temperature: float = 0.0
+    seed: int = 42
+    max_retries: int = 3
+    timeout_seconds: float = 60.0
+    base_url: str | None = None
+
+    @classmethod
+    def from_env(
+        cls, env_path: str | Path | None = ".env", base_dir: Path | None = None
+    ) -> JudgeConfig:
+        _, file_env = _resolve_env_map(env_path, base_dir)
+        prov_raw = _get_env_str("JUDGE_PROVIDER", file_env, "gemini").lower()
+        valid_providers = {"openai", "gemini", "openai_compatible", "mock"}
+        if prov_raw not in valid_providers:
+            raise ValueError(
+                f"Invalid JUDGE_PROVIDER='{prov_raw}'. Expected one of {sorted(valid_providers)}."
+            )
+        provider: LLMProviderName = prov_raw  # type: ignore[assignment]
+        api_key = (
+            _get_env_str("JUDGE_API_KEY", file_env, "")
+            or _get_env_str("GEMINI_API_KEY", file_env, "")
+            or _get_env_str("OPENAI_API_KEY", file_env, "")
+        )
+        return cls(
+            provider=provider,
+            model=_get_env_str("JUDGE_MODEL", file_env, "gemini-2.5-pro"),
+            api_key=api_key,
+            temperature=float(_get_env_str("JUDGE_TEMPERATURE", file_env, "0.0")),
+            seed=int(_get_env_str("JUDGE_SEED", file_env, "42")),
+            max_retries=int(_get_env_str("JUDGE_MAX_RETRIES", file_env, "3")),
+            timeout_seconds=float(
+                _get_env_str("JUDGE_TIMEOUT_SECONDS", file_env, "60.0")
+            ),
+            base_url=_get_env_str("JUDGE_BASE_URL", file_env, "") or None,
         )
