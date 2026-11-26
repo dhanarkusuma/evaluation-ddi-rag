@@ -99,15 +99,47 @@ class EvidenceScorer:
         full_hit = (matched_gt_count == total_gt_count) if total_gt_count > 0 else True
         zero_hit = (matched_gt_count == 0) if total_gt_count > 0 else False
 
-        # KG metadata checks
+        # KG metadata checks (bounded to actual queried entities via PIN-aware root_in matching)
+        has_kg_metadata = bool(
+            run_output.system_name.startswith("kg")
+            or run_output.linked_rxcuis
+            or run_output.unresolved_mentions
+            or run_output.pairwise_statuses
+        )
         total_entities = len(item.entities)
-        linked_entities = len(run_output.linked_rxcuis)
+        linked_exact = set(run_output.linked_rxcuis)
+        linked_roots = {
+            self.normalizer.fetcher.root_in(c) for c in run_output.linked_rxcuis
+        }
+        unres_lower = {
+            u.strip().lower() for u in run_output.unresolved_mentions if u.strip()
+        }
+
+        linked_entities = 0
+        for ent in item.entities:
+            if (
+                ent.surface_form.strip().lower() in unres_lower
+                or ent.canonical_name.strip().lower() in unres_lower
+            ):
+                continue
+            if (
+                ent.rxcui in linked_exact
+                or self.normalizer.fetcher.root_in(ent.rxcui) in linked_roots
+            ):
+                linked_entities += 1
+
+        ner_dropped_entity = bool(
+            (run_output.linked_rxcuis or (run_output.system_name.startswith("kg") and not run_output.pairwise_statuses))
+            and linked_entities < total_entities
+        )
         has_unresolved = (
             len(run_output.unresolved_mentions) > 0
             or any(s == "UNRESOLVED_ENTITY" for s in run_output.pairwise_statuses.values())
+            or ner_dropped_entity
         )
         is_verified_neg = (
             item.is_negative
+            and not has_unresolved
             and len(run_output.pairwise_statuses) > 0
             and all(s == "NO_DDI_FOUND_IN_RETRIEVAL" for s in run_output.pairwise_statuses.values())
         )
@@ -121,11 +153,7 @@ class EvidenceScorer:
             "linked_entities": linked_entities,
             "has_unresolved": has_unresolved,
             "is_verified_neg": is_verified_neg,
-            "has_kg_metadata": bool(
-                run_output.linked_rxcuis
-                or run_output.unresolved_mentions
-                or run_output.pairwise_statuses
-            ),
+            "has_kg_metadata": has_kg_metadata,
         }
 
     def score_run(

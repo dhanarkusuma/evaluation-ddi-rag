@@ -162,6 +162,9 @@ class AdapterConfig:
     kg_repo_dir: Path = Path("../kg-ddi-qa")
     kg_cache_path: Path | None = None
     kg_base_url: str | None = None
+    kg_recognition_method: str | None = None
+    kg_langextract_model_id: str | None = None
+    kg_langextract_api_key: str | None = None
 
     timeout_seconds: float = 120.0
 
@@ -211,6 +214,20 @@ class AdapterConfig:
             kg_repo_dir=_rel_path("KG_RAG_REPO_DIR", "../kg-ddi-qa"),
             kg_cache_path=_get_optional_path("KG_RAG_CACHE_PATH", file_env, root_dir),
             kg_base_url=_get_env_str("KG_RAG_BASE_URL", file_env, "") or None,
+            kg_recognition_method=(
+                _get_env_str("KG_QUERY_PROCESSING_RECOGNITION_METHOD", file_env, "")
+                or None
+            ),
+            kg_langextract_model_id=(
+                _get_env_str("KG_QUERY_PROCESSING_LANGEXTRACT_MODEL_ID", file_env, "")
+                or None
+            ),
+            kg_langextract_api_key=(
+                _get_env_str("KG_QUERY_PROCESSING_LANGEXTRACT_API_KEY", file_env, "")
+                or _get_env_str("OPENAI_API_KEY", file_env, "")
+                or _get_env_str("GEMINI_API_KEY", file_env, "")
+                or None
+            ),
             timeout_seconds=float(
                 _get_env_str("ADAPTER_TIMEOUT_SECONDS", file_env, "120.0")
             ),
@@ -229,6 +246,9 @@ class QAConfig:
     max_retries: int = 3
     timeout_seconds: float = 60.0
     base_url: str | None = None
+    tpm_limit: int | None = None
+    rpm_limit: int | None = None
+    safety_margin: float = 0.85
 
     @classmethod
     def from_env(
@@ -247,6 +267,8 @@ class QAConfig:
             or _get_env_str("OPENAI_API_KEY", file_env, "")
             or _get_env_str("GEMINI_API_KEY", file_env, "")
         )
+        tpm_raw = _get_env_str("GENERATOR_TPM_LIMIT", file_env, "")
+        rpm_raw = _get_env_str("GENERATOR_RPM_LIMIT", file_env, "")
         return cls(
             provider=provider,
             model=_get_env_str("GENERATOR_MODEL", file_env, "gpt-4o-mini"),
@@ -258,6 +280,11 @@ class QAConfig:
                 _get_env_str("GENERATOR_TIMEOUT_SECONDS", file_env, "60.0")
             ),
             base_url=_get_env_str("GENERATOR_BASE_URL", file_env, "") or None,
+            tpm_limit=int(tpm_raw) if tpm_raw else None,
+            rpm_limit=int(rpm_raw) if rpm_raw else None,
+            safety_margin=float(
+                _get_env_str("GENERATOR_SAFETY_MARGIN", file_env, "0.85")
+            ),
         )
 
 
@@ -270,9 +297,12 @@ class JudgeConfig:
     api_key: str = ""
     temperature: float = 0.0
     seed: int = 42
-    max_retries: int = 3
+    max_retries: int = 5
     timeout_seconds: float = 60.0
     base_url: str | None = None
+    tpm_limit: int | None = None
+    rpm_limit: int | None = None
+    safety_margin: float = 0.85
 
     @classmethod
     def from_env(
@@ -291,15 +321,30 @@ class JudgeConfig:
             or _get_env_str("GEMINI_API_KEY", file_env, "")
             or _get_env_str("OPENAI_API_KEY", file_env, "")
         )
+        model_name = _get_env_str("JUDGE_MODEL", file_env, "gemini-2.5-pro")
+        tpm_raw = _get_env_str("JUDGE_TPM_LIMIT", file_env, "")
+        rpm_raw = _get_env_str("JUDGE_RPM_LIMIT", file_env, "")
+        default_tpm: int | None = None
+        if (
+            not tpm_raw
+            and provider == "openai"
+            and model_name.startswith("gpt-4o")
+            and "mini" not in model_name
+        ):
+            default_tpm = 450_000
+
         return cls(
             provider=provider,
-            model=_get_env_str("JUDGE_MODEL", file_env, "gemini-2.5-pro"),
+            model=model_name,
             api_key=api_key,
             temperature=float(_get_env_str("JUDGE_TEMPERATURE", file_env, "0.0")),
             seed=int(_get_env_str("JUDGE_SEED", file_env, "42")),
-            max_retries=int(_get_env_str("JUDGE_MAX_RETRIES", file_env, "3")),
+            max_retries=int(_get_env_str("JUDGE_MAX_RETRIES", file_env, "5")),
             timeout_seconds=float(
                 _get_env_str("JUDGE_TIMEOUT_SECONDS", file_env, "60.0")
             ),
             base_url=_get_env_str("JUDGE_BASE_URL", file_env, "") or None,
+            tpm_limit=int(tpm_raw) if tpm_raw else default_tpm,
+            rpm_limit=int(rpm_raw) if rpm_raw else None,
+            safety_margin=float(_get_env_str("JUDGE_SAFETY_MARGIN", file_env, "0.85")),
         )

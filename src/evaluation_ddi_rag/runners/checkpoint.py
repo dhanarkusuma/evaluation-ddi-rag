@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import os
+import threading
 from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
@@ -12,10 +13,11 @@ from evaluation_ddi_rag.runners.base import QARunOutput
 
 
 class JSONLCheckpoint:
-    """Crash-safe append-only JSONL checkpoint writer and loader keyed by query_id."""
+    """Crash-safe, thread-safe append-only JSONL checkpoint writer and loader keyed by query_id."""
 
     def __init__(self, file_path: Path | str) -> None:
         self.file_path = Path(file_path)
+        self._lock = threading.Lock()
         if self.file_path.parent:
             self.file_path.parent.mkdir(parents=True, exist_ok=True)
 
@@ -47,7 +49,7 @@ class JSONLCheckpoint:
         else:
             payload_str = json.dumps(record, ensure_ascii=False)
 
-        with open(self.file_path, "a", encoding="utf-8") as f:
+        with self._lock, open(self.file_path, "a", encoding="utf-8") as f:
             f.write(payload_str + "\n")
             f.flush()
             try:

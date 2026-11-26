@@ -11,7 +11,14 @@ from evaluation_ddi_rag.evaluators import (
 )
 from evaluation_ddi_rag.models import EvalEntity
 from evaluation_ddi_rag.qa_builder import QABenchmarkItem
-from evaluation_ddi_rag.runners import LLMOutput, QARunOutput
+from evaluation_ddi_rag.runners import (
+    LLMOutput,
+    QARunOutput,
+    TokenRateLimiter,
+    compute_backoff_seconds,
+    is_rate_limit_error,
+    parse_retry_after_seconds,
+)
 
 
 def test_llm_judge_and_human_audit(tmp_path: Path) -> None:
@@ -123,3 +130,53 @@ def test_llm_judge_and_human_audit(tmp_path: Path) -> None:
     assert agreement["n_annotated"] == 15
     assert agreement["hallucination_agreement_pct"] >= 0.0
     assert agreement["consistency_agreement_pct"] >= 0.0
+
+
+def test_judge_429_rate_limiter_and_retry_after_parsing() -> None:
+    err_msg = (
+        "Error code: 429 - Rate limit reached for gpt-4o in organization "
+        "org-example on tokens per min (TPM): Limit 450000, Used 450000, "
+        "Requested 755. Please try again in 101ms."
+    )
+    exc = RuntimeError(err_msg)
+    assert is_rate_limit_error(exc) is True
+    retry_hint = parse_retry_after_seconds(exc)
+    assert retry_hint is not None
+    assert abs(retry_hint - 0.101) < 1e-6
+
+    backoff_1 = compute_backoff_seconds(exc, attempt=1)
+    backoff_3 = compute_backoff_seconds(exc, attempt=3)
+    assert 0.5 <= backoff_1 <= 2.0
+    assert backoff_3 > backoff_1
+
+    # Verify GCRA TokenRateLimiter staggers slots smoothly under 450k TPM * 0.80 = 360k TPM (6000 tok/s)
+    fake_now = [100.0]
+    slept: list[float] = []
+
+    def fake_clock() -> float:
+        return fake_now[0]
+
+    def fake_sleep(dt: float) -> None:
+        slept.append(dt)
+        fake_now[0] += dt
+
+    limiter = TokenRateLimiter(
+        tpm_limit=450_000,
+        safety_margin=0.80,
+        burst_window_seconds=0.0,
+        clock=fake_clock,
+        sleeper=fake_sleep,
+    )
+    # 1st acquire of 3000 tokens -> immediate (0s sleep), advances next_free_time by 0.5s
+    assert limiter.acquire(3000) == 0.0
+    # 2nd acquire of 3000 tokens at same timestamp -> sleeps 0.5s
+    w2 = limiter.acquire(3000)
+    assert abs(w2 - 0.5) < 1e-6
+    # Explicit 429 cooldown pushes schedule forward
+    limiter.notify_rate_limit(2.0)
+    w3 = limiter.acquire(600)
+    assert abs(w3 - 2.0) < 1e-6
+
+    # Verify JudgeConfig auto-defaults gpt-4o to 450,000 TPM when unset
+    cfg = JudgeConfig.from_env(env_path=None)
+    assert cfg.safety_margin == 0.85

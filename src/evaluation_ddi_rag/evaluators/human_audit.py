@@ -7,7 +7,9 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
+from evaluation_ddi_rag.evaluators.normalizer import DrugNormalizer
 from evaluation_ddi_rag.qa_builder.models import QABenchmarkItem
+from evaluation_ddi_rag.reporters.error_taxonomy import ErrorTaxonomyClassifier
 from evaluation_ddi_rag.runners.base import JudgeOutput, QARunOutput
 
 
@@ -17,52 +19,73 @@ def export_human_audit_csv(
     out_csv_path: Path | str,
     key_file_path: Path | str | None = None,
     *,
+    normalizer: DrugNormalizer | None = None,
     n_samples: int = 50,
     seed: int = 42,
 ) -> Path:
-    """Export a stratified blinded CSV for expert human audit with a separate unblinding key."""
+    """Export a stratified blinded CSV across systems, categories, and error buckets."""
     out_csv = Path(out_csv_path)
     out_csv.parent.mkdir(parents=True, exist_ok=True)
     out_key = Path(key_file_path) if key_file_path else out_csv.with_suffix(".key.json")
 
     items_by_id = {it.query_id: it for it in items}
     rng = random.Random(seed)
+    classifier = ErrorTaxonomyClassifier(normalizer) if normalizer is not None else None
 
-    # Collect eligible (system, query_id, item, run_output) tuples
-    candidates_by_category: dict[str, list[tuple[str, str, QABenchmarkItem, QARunOutput]]] = {}
-    for sys_name, runs in system_runs.items():
+    # Collect eligible (system, query_id, item, run_output, error_bucket) tuples
+    candidates_by_stratum: dict[
+        tuple[str, str, str], list[tuple[str, str, QABenchmarkItem, QARunOutput, str]]
+    ] = {}
+    for sys_name, runs in sorted(system_runs.items()):
         for out in runs:
             it = items_by_id.get(out.query_id)
             if it is None:
                 continue
             cat = str(it.sampling_type)
-            candidates_by_category.setdefault(cat, []).append((sys_name, out.query_id, it, out))
+            err_bucket = "CLEAN"
+            if classifier is not None:
+                attr = classifier.classify_query(it, out)
+                if attr.errors:
+                    err_bucket = attr.errors[0].bucket
+                elif attr.lucky_negative_on_linking_miss:
+                    err_bucket = "LUCKY_NEGATIVE"
+            elif out.parse_error:
+                err_bucket = "SCHEMA_OR_PARSE_ERROR"
+            elif out.llm_output is not None and bool(out.llm_output.has_interaction) == it.is_negative:
+                err_bucket = "POLARITY_ERROR"
 
-    # Stratified selection across categories
-    categories = sorted(candidates_by_category.keys())
-    sampled_tuples: list[tuple[str, str, QABenchmarkItem, QARunOutput]] = []
-    if categories:
-        per_cat = max(1, n_samples // len(categories))
-        for cat in categories:
-            pool = list(candidates_by_category[cat])
-            rng.shuffle(pool)
-            sampled_tuples.extend(pool[:per_cat])
+            stratum_key = (sys_name, cat, "ERROR" if err_bucket != "CLEAN" else "CLEAN")
+            candidates_by_stratum.setdefault(stratum_key, []).append(
+                (sys_name, out.query_id, it, out, err_bucket)
+            )
 
-    # If remainder, sample uniformly from remaining
-    remaining = [t for cat in categories for t in candidates_by_category[cat] if t not in sampled_tuples]
-    rng.shuffle(remaining)
-    needed = n_samples - len(sampled_tuples)
-    if needed > 0 and remaining:
-        sampled_tuples.extend(remaining[:needed])
+    # Round-robin stratified selection across (system, category, error_status) strata
+    strata_keys = sorted(candidates_by_stratum.keys())
+    pools: dict[tuple[str, str, str], list[tuple[str, str, QABenchmarkItem, QARunOutput, str]]] = {}
+    for sk in strata_keys:
+        pool = list(candidates_by_stratum[sk])
+        rng.shuffle(pool)
+        pools[sk] = pool
 
-    # Shuffle selected samples to blind system and category order
+    sampled_tuples: list[tuple[str, str, QABenchmarkItem, QARunOutput, str]] = []
+    made_progress = True
+    while len(sampled_tuples) < n_samples and made_progress:
+        made_progress = False
+        for sk in strata_keys:
+            if len(sampled_tuples) >= n_samples:
+                break
+            if pools[sk]:
+                sampled_tuples.append(pools[sk].pop(0))
+                made_progress = True
+
+    # Shuffle selected samples to blind system, category, and error order
     rng.shuffle(sampled_tuples)
     selected = sampled_tuples[:n_samples]
 
     key_map: dict[str, Any] = {}
     csv_rows: list[dict[str, Any]] = []
 
-    for idx, (sys_name, q_id, it, out) in enumerate(selected, 1):
+    for idx, (sys_name, q_id, it, out, err_bucket) in enumerate(selected, 1):
         audit_id = f"AUDIT_{idx:03d}"
         key_map[audit_id] = {
             "query_id": q_id,
@@ -70,6 +93,8 @@ def export_human_audit_csv(
             "sampling_type": it.sampling_type,
             "topology": it.topology,
             "is_negative": it.is_negative,
+            "negative_subtype": it.negative_subtype,
+            "error_bucket": err_bucket,
             "base_group_id": it.base_group_id,
         }
 

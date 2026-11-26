@@ -15,7 +15,7 @@ from evaluation_ddi_rag.runners.base import RetrievalResult
 _INLINE_DDI_RAG_SINGLE_SCRIPT = """
 import json, sys
 from ddi_rag.rag.config import get_rag_settings
-from ddi_rag.rag.pipeline import RAGPipeline, build_rag_pipeline
+from ddi_rag.rag.pipeline import RAGPipeline, build_retrieval_pipeline
 from ddi_rag.rag.prompts import format_docs_for_context
 
 payload = json.loads(sys.argv[1])
@@ -25,7 +25,7 @@ settings = get_rag_settings(
     BM25_TOP_K=payload["bm25_top_k"],
     RERANK_TOP_N=payload["rerank_top_n"],
 )
-pipeline = build_rag_pipeline(settings=settings, allow_mock=payload.get("allow_mock", False))
+pipeline = build_retrieval_pipeline(settings=settings, allow_mock=payload.get("allow_mock", False))
 if hasattr(pipeline, "retrieve_with_trace"):
     trace = pipeline.retrieve_with_trace(payload["query"])
     out = trace.model_dump()
@@ -53,11 +53,13 @@ _INLINE_DDI_RAG_BATCH_SCRIPT = """
 import json, sys, time
 from pathlib import Path
 from ddi_rag.rag.config import get_rag_settings
-from ddi_rag.rag.pipeline import RAGPipeline, build_rag_pipeline
+from ddi_rag.rag.pipeline import RAGPipeline, build_retrieval_pipeline
+from ddi_rag.rag.prompts import format_docs_for_context
 
 cfg = json.loads(sys.argv[1])
 bench_path = Path(cfg["benchmark_path"])
 out_path = Path(cfg["output_path"])
+limit = cfg.get("limit")
 out_path.parent.mkdir(parents=True, exist_ok=True)
 
 done_ids = set()
@@ -74,38 +76,59 @@ settings = get_rag_settings(
     BM25_TOP_K=cfg["bm25_top_k"],
     RERANK_TOP_N=cfg["rerank_top_n"],
 )
-pipeline = build_rag_pipeline(settings=settings, allow_mock=cfg.get("allow_mock", False))
+pipeline = build_retrieval_pipeline(settings=settings, allow_mock=cfg.get("allow_mock", False))
 
+count = 0
 with bench_path.open("r", encoding="utf-8") as fin, out_path.open("a", encoding="utf-8") as fout:
     for line in fin:
         line = line.strip()
         if not line:
             continue
+        if limit is not None and count >= int(limit):
+            break
+        count += 1
         item = json.loads(line)
         qid = item["query_id"]
         if qid in done_ids:
             continue
         query = item.get("user_query") or item.get("query") or ""
-        t0 = time.perf_counter()
-        if hasattr(pipeline, "retrieve_with_trace"):
-            trace = pipeline.retrieve_with_trace(query)
-            raw = trace.model_dump()
-            latency_ms = raw.get("total_latency_ms") or (time.perf_counter() - t0) * 1000.0
-        else:
-            docs = pipeline.retrieve(query)
-            infos = RAGPipeline.docs_to_document_infos(docs)
-            latency_ms = (time.perf_counter() - t0) * 1000.0
-            raw = {
-                "query": query,
-                "reranked_documents": [d.model_dump() for d in infos],
-                "stage_timings_ms": {},
-                "total_latency_ms": latency_ms,
-            }
+        raw = None
+        latency_ms = 0.0
+        for attempt in range(1, 5):
+            try:
+                t0 = time.perf_counter()
+                if hasattr(pipeline, "retrieve_with_trace"):
+                    trace = pipeline.retrieve_with_trace(query)
+                    raw = trace.model_dump()
+                    latency_ms = raw.get("total_latency_ms") or (time.perf_counter() - t0) * 1000.0
+                else:
+                    docs = pipeline.retrieve(query)
+                    infos = RAGPipeline.docs_to_document_infos(docs)
+                    latency_ms = (time.perf_counter() - t0) * 1000.0
+                    raw = {
+                        "query": query,
+                        "reranked_documents": [d.model_dump() for d in infos],
+                        "stage_timings_ms": {},
+                        "total_latency_ms": latency_ms,
+                    }
+                break
+            except Exception as err:
+                if attempt == 4:
+                    raise
+                time.sleep(2 ** attempt)
+        raw["context_text"] = format_docs_for_context(
+            [
+                type("Doc", (), {"page_content": d["text"], "metadata": {**d.get("metadata", {}), "doc_id": d["doc_id"], "doc_level": d.get("doc_level", ""), "doc_type": d.get("doc_type", "")}})()
+                for d in raw["reranked_documents"]
+            ]
+        )
         raw["query_id"] = qid
         raw["base_group_id"] = item.get("base_group_id", "")
         raw["total_latency_ms"] = latency_ms
         fout.write(json.dumps(raw, ensure_ascii=False) + "\\n")
         fout.flush()
+        if count % 50 == 0:
+            print(f"[hybrid-batch] Processed {count} queries...", flush=True)
 """
 
 
@@ -141,9 +164,15 @@ def extract_k2_retrieved_pairs(
         if doc_type != "DDI":
             continue
         rxcuis = meta.get("resolved_rxcuis") or doc.get("resolved_rxcuis") or ()
-        if isinstance(rxcuis, Sequence) and not isinstance(rxcuis, (str, bytes)) and len(rxcuis) >= 2:
+        if (
+            isinstance(rxcuis, Sequence)
+            and not isinstance(rxcuis, (str, bytes))
+            and len(rxcuis) >= 2
+            and rxcuis[0] is not None
+            and rxcuis[1] is not None
+        ):
             a, b = str(rxcuis[0]).strip(), str(rxcuis[1]).strip()
-            if a and b and a != b:
+            if a and b and a.lower() != "none" and b.lower() != "none" and a != b:
                 pair = (a, b) if a < b else (b, a)
                 if pair not in seen:
                     seen.add(pair)
@@ -229,6 +258,7 @@ def run_hybrid_batch_retrieval(
     dense_top_k: int = 5,
     bm25_top_k: int = 5,
     rerank_top_n: int = 3,
+    limit: int | None = None,
     allow_mock: bool = False,
     timeout_seconds: float | None = None,
 ) -> Path:
@@ -241,6 +271,7 @@ def run_hybrid_batch_retrieval(
             "dense_top_k": dense_top_k,
             "bm25_top_k": bm25_top_k,
             "rerank_top_n": rerank_top_n,
+            "limit": limit,
             "allow_mock": allow_mock,
         }
     )
@@ -335,6 +366,10 @@ class HybridK2Adapter:
         if self._k2_docs_by_id is None:
             lookup: dict[str, dict[str, Any]] = {}
             docs_path = self.config.hybrid_k2_docs_path
+            if not docs_path.is_file():
+                alt_path = self.config.hybrid_repo_dir / "output" / "K2" / "documents.jsonl"
+                if alt_path.is_file():
+                    docs_path = alt_path
             if docs_path.is_file():
                 with docs_path.open("r", encoding="utf-8") as f:
                     for line in f:
@@ -357,23 +392,38 @@ class HybridK2Adapter:
                 f"cache_path, got: {self.cache_path}"
             )
 
-        k2_lookup = self._ensure_k2_corpus_loaded()
+        raw_rows: list[dict[str, Any]] = []
+        needs_corpus_hydration = False
         with self.cache_path.open("r", encoding="utf-8") as f:
             for line in f:
                 line = line.strip()
                 if not line:
                     continue
                 row = json.loads(line)
-                result = parse_hybrid_trace_payload(row, k2_doc_lookup=k2_lookup)
-                qid = str(row.get("query_id", "")).strip()
-                gid = str(row.get("base_group_id", "")).strip()
-                qtext = str(row.get("user_query") or row.get("query") or "").strip()
-                if qid:
-                    self._cache_by_query_id[qid] = result
-                if gid:
-                    self._cache_by_group_id[gid] = result
-                if qtext:
-                    self._cache_by_query_text[qtext] = result
+                raw_rows.append(row)
+                docs = (
+                    row.get("reranked_documents")
+                    or row.get("retrieved_docs")
+                    or row.get("documents")
+                    or ()
+                )
+                for d in docs:
+                    if not d.get("text") or "metadata" not in d:
+                        needs_corpus_hydration = True
+                        break
+
+        k2_lookup = self._ensure_k2_corpus_loaded() if needs_corpus_hydration else None
+        for row in raw_rows:
+            result = parse_hybrid_trace_payload(row, k2_doc_lookup=k2_lookup)
+            qid = str(row.get("query_id", "")).strip()
+            gid = str(row.get("base_group_id", "")).strip()
+            qtext = str(row.get("user_query") or row.get("query") or "").strip()
+            if qid:
+                self._cache_by_query_id[qid] = result
+            if gid:
+                self._cache_by_group_id[gid] = result
+            if qtext:
+                self._cache_by_query_text[qtext] = result
         self._cache_loaded = True
 
     def retrieve(

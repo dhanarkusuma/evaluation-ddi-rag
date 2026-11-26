@@ -26,6 +26,7 @@ from evaluation_ddi_rag.document_linker import (
 from evaluation_ddi_rag.evaluators import (
     DrugNormalizer,
     LLMJudge,
+    compute_human_audit_agreement,
     export_human_audit_csv,
 )
 from evaluation_ddi_rag.fetchers.ddi_fetcher import DDIFetcher
@@ -41,10 +42,13 @@ from evaluation_ddi_rag.runners import (
     BaseRAGAdapter,
     HybridK2Adapter,
     JSONLCheckpoint,
+    JudgeOutput,
     KGDDIAdapter,
     NoRAGAdapter,
     QARunOutput,
     SharedLLMGenerator,
+    run_hybrid_batch_retrieval,
+    run_kg_batch_retrieval,
 )
 from evaluation_ddi_rag.stages import (
     SamplingConfig,
@@ -363,6 +367,65 @@ def cmd_build_qa_benchmark(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_retrieve_qa(args: argparse.Namespace) -> int:
+    """Execute zero-cold-start batch retrieval into a cached JSONL file."""
+    env_file = Path(args.env_file) if args.env_file else Path(".env")
+    benchmark_path = Path(args.benchmark)
+    out_path = (
+        Path(args.out)
+        if args.out
+        else Path(f"outputs/retrieved_{args.system}.jsonl")
+    )
+
+    if not benchmark_path.exists():
+        print(f"[ERROR] Benchmark file not found: {benchmark_path.resolve()}", file=sys.stderr)
+        return 1
+
+    adapter_cfg = AdapterConfig.from_env(env_path=env_file)
+    limit = args.limit if args.limit and args.limit > 0 else None
+
+    t0 = time.perf_counter()
+    if args.system == "hybrid_k2_5_3":
+        print(f"[INFO] Running batch retrieval for hybrid_k2_5_3 -> {out_path.resolve()}...")
+        run_hybrid_batch_retrieval(
+            benchmark_path=benchmark_path,
+            output_path=out_path,
+            repo_dir=adapter_cfg.hybrid_repo_dir,
+            knowledge_level=adapter_cfg.hybrid_knowledge_level,
+            dense_top_k=5,
+            bm25_top_k=5,
+            rerank_top_n=3,
+            limit=limit,
+        )
+    elif args.system == "hybrid_k2_8_6":
+        print(f"[INFO] Running batch retrieval for hybrid_k2_8_6 -> {out_path.resolve()}...")
+        run_hybrid_batch_retrieval(
+            benchmark_path=benchmark_path,
+            output_path=out_path,
+            repo_dir=adapter_cfg.hybrid_repo_dir,
+            knowledge_level=adapter_cfg.hybrid_knowledge_level,
+            dense_top_k=8,
+            bm25_top_k=8,
+            rerank_top_n=6,
+            limit=limit,
+        )
+    elif args.system == "kg_ddi":
+        print(f"[INFO] Running batch retrieval for kg_ddi -> {out_path.resolve()}...")
+        run_kg_batch_retrieval(
+            benchmark_path=benchmark_path,
+            output_path=out_path,
+            repo_dir=adapter_cfg.kg_repo_dir,
+            limit=limit,
+            config=adapter_cfg,
+        )
+    else:
+        print(f"[ERROR] Unsupported batch retrieval system: {args.system}", file=sys.stderr)
+        return 1
+    t1 = time.perf_counter()
+    print(f"[INFO] Completed batch retrieval in {round(t1 - t0, 3)}s -> {out_path.resolve()}")
+    return 0
+
+
 def cmd_run_qa(args: argparse.Namespace) -> int:
     """Execute controlled inference with checkpointing for a single RAG arm."""
     env_file = Path(args.env_file) if args.env_file else Path(".env")
@@ -380,13 +443,26 @@ def cmd_run_qa(args: argparse.Namespace) -> int:
 
     # Initialize Adapter
     adapter_cfg = AdapterConfig.from_env(env_path=env_file)
+    mode_override = getattr(args, "mode", None)
+    cache_override = Path(args.cache_path) if getattr(args, "cache_path", None) else None
     adapter: BaseRAGAdapter
     if args.system == "hybrid_k2_5_3":
-        adapter = HybridK2Adapter.k2_best_value(adapter_cfg)
+        adapter = HybridK2Adapter.k2_best_value(
+            adapter_cfg, cache_path=cache_override, mode=mode_override
+        )
     elif args.system == "hybrid_k2_8_6":
-        adapter = HybridK2Adapter.k2_clinical_safety(adapter_cfg)
+        adapter = HybridK2Adapter.k2_clinical_safety(
+            adapter_cfg, cache_path=cache_override, mode=mode_override
+        )
     elif args.system == "kg_ddi":
-        adapter = KGDDIAdapter(config=adapter_cfg)
+        dataset_cfg = DatasetConfig.from_env(env_path=env_file)
+        kb = KnowledgeBuffer.from_config(dataset_cfg)
+        adapter = KGDDIAdapter(
+            config=adapter_cfg,
+            buffer=kb,
+            mode=mode_override,
+            cache_path=cache_override,
+        )
     elif args.system == "no_rag":
         adapter = NoRAGAdapter()
     else:
@@ -406,11 +482,13 @@ def cmd_run_qa(args: argparse.Namespace) -> int:
     print(
         f"[INFO] Running {args.system} arm with {qa_cfg.provider} ({qa_cfg.model}) on {len(items)} queries..."
     )
+    workers = max(1, int(getattr(args, "workers", 1) or 1))
     t0 = time.perf_counter()
     outputs = generator.run_benchmark(
         adapter=adapter,
         items=items,
         checkpoint_path=out_path,
+        max_workers=workers,
         show_progress=True,
     )
     t1 = time.perf_counter()
@@ -452,11 +530,13 @@ def cmd_evaluate_qa(args: argparse.Namespace) -> int:
         judge_ckpt = Path(args.judge_checkpoint)
         judge_cfg = JudgeConfig.from_env(env_path=env_file)
         judge = LLMJudge(judge_cfg)
+        judge_workers = max(1, int(getattr(args, "workers", 1) or 1))
         print(f"[INFO] Executing blind LLM Judge auditing -> {judge_ckpt.resolve()}...")
         judge_records = judge.evaluate_runs(
             items=items,
             system_runs=system_runs,
             checkpoint_path=judge_ckpt,
+            max_workers=judge_workers,
             show_progress=True,
         )
 
@@ -481,6 +561,7 @@ def cmd_evaluate_qa(args: argparse.Namespace) -> int:
 
 def cmd_export_human_audit(args: argparse.Namespace) -> int:
     """Export a stratified blinded CSV for expert clinical audit."""
+    env_file = Path(args.env_file) if args.env_file else Path(".env")
     benchmark_path = Path(args.benchmark)
     out_csv = Path(args.out) if args.out else Path("reports/human_audit.csv")
     key_file = Path(args.key_file) if args.key_file else out_csv.with_suffix(".key.json")
@@ -495,6 +576,14 @@ def cmd_export_human_audit(args: argparse.Namespace) -> int:
         ckpt = JSONLCheckpoint(path_str.strip())
         system_runs[name.strip()] = ckpt.load_qa_outputs()
 
+    normalizer: DrugNormalizer | None = None
+    try:
+        dataset_cfg = DatasetConfig.from_env(env_path=env_file)
+        buffer = KnowledgeBuffer.from_config(dataset_cfg)
+        normalizer = DrugNormalizer(DDIFetcher.from_buffer(buffer))
+    except Exception:  # noqa: BLE001
+        normalizer = None
+
     n = args.n_samples if hasattr(args, "n_samples") and args.n_samples else args.n
 
     export_human_audit_csv(
@@ -502,11 +591,45 @@ def cmd_export_human_audit(args: argparse.Namespace) -> int:
         system_runs=system_runs,
         out_csv_path=out_csv,
         key_file_path=key_file,
+        normalizer=normalizer,
         n_samples=n,
         seed=args.seed,
     )
     print(f"[INFO] Exported {n} blinded samples -> {out_csv.resolve()}")
     print(f"[INFO] Unblinding key saved to -> {key_file.resolve()}")
+    return 0
+
+
+def cmd_score_human_audit(args: argparse.Namespace) -> int:
+    """Compute Cohen's kappa and % agreement between completed human_audit.csv and Judge."""
+    human_csv = Path(args.csv)
+    key_file = Path(args.key_file) if args.key_file else human_csv.with_suffix(".key.json")
+    judge_ckpt = JSONLCheckpoint(args.judge_checkpoint)
+
+    judge_records: dict[str, dict[str, JudgeOutput]] = {}
+    for r in judge_ckpt.load_all():
+        q_id = str(r.get("query_id", ""))
+        s_name = str(r.get("system_name", ""))
+        if q_id and s_name:
+            try:
+                judge_records.setdefault(s_name, {})[q_id] = JudgeOutput(
+                    extrinsic_hallucination=r["extrinsic_hallucination"],
+                    json_consistency=r["json_consistency"],
+                    rationale=r.get("rationale", ""),
+                )
+            except Exception:  # noqa: BLE001, S112
+                continue
+
+    metrics = compute_human_audit_agreement(
+        human_csv_path=human_csv,
+        judge_records=judge_records,
+        key_file_path=key_file,
+    )
+    print(json.dumps(metrics, indent=2))
+    if args.out:
+        out_p = Path(args.out)
+        out_p.parent.mkdir(parents=True, exist_ok=True)
+        out_p.write_text(json.dumps(metrics, indent=2), encoding="utf-8")
     return 0
 
 
@@ -679,6 +802,47 @@ def build_parser() -> argparse.ArgumentParser:
     )
     build_benchmark_parser.set_defaults(func=cmd_build_qa_benchmark)
 
+    # Subcommand: retrieve-qa
+    retrieve_qa_parser = subparsers.add_parser(
+        "retrieve-qa",
+        help="Execute zero-cold-start batch retrieval into a cached JSONL file",
+        description="Initialize target retriever once inside its isolated uv environment and stream benchmark queries.",
+        formatter_class=argparse.ArgumentDefaultsHelpFormatter,
+    )
+    retrieve_qa_parser.add_argument(
+        "--system",
+        type=str,
+        required=True,
+        choices=["hybrid_k2_5_3", "hybrid_k2_8_6", "kg_ddi"],
+        help="Target RAG system to execute batch retrieval for",
+    )
+    retrieve_qa_parser.add_argument(
+        "--benchmark",
+        type=str,
+        default="qa_benchmark.jsonl",
+        help="Path to input benchmark JSONL",
+    )
+    retrieve_qa_parser.add_argument(
+        "--out",
+        "-o",
+        type=str,
+        default=None,
+        help="Output retrieval JSONL cache path",
+    )
+    retrieve_qa_parser.add_argument(
+        "--limit",
+        type=int,
+        default=None,
+        help="Optional limit on number of queries to retrieve",
+    )
+    retrieve_qa_parser.add_argument(
+        "--env-file",
+        type=str,
+        default=".env",
+        help="Path to custom .env file",
+    )
+    retrieve_qa_parser.set_defaults(func=cmd_retrieve_qa)
+
     # Subcommand: run-qa
     run_qa_parser = subparsers.add_parser(
         "run-qa",
@@ -707,6 +871,19 @@ def build_parser() -> argparse.ArgumentParser:
         help="Output JSONL checkpoint path",
     )
     run_qa_parser.add_argument(
+        "--mode",
+        type=str,
+        choices=["jsonl", "cli", "http"],
+        default=None,
+        help="Optional retrieval adapter mode override",
+    )
+    run_qa_parser.add_argument(
+        "--cache-path",
+        type=str,
+        default=None,
+        help="Optional pre-retrieved JSONL cache file path override",
+    )
+    run_qa_parser.add_argument(
         "--provider",
         type=str,
         choices=["openai", "gemini", "openai_compatible", "mock"],
@@ -730,6 +907,12 @@ def build_parser() -> argparse.ArgumentParser:
         type=int,
         default=None,
         help="Optional limit on number of queries to evaluate",
+    )
+    run_qa_parser.add_argument(
+        "--workers",
+        type=int,
+        default=1,
+        help="Concurrent LLM generation workers",
     )
     run_qa_parser.add_argument(
         "--env-file",
@@ -769,6 +952,12 @@ def build_parser() -> argparse.ArgumentParser:
         type=str,
         default="outputs/judge_eval.jsonl",
         help="Judge checkpoint JSONL path",
+    )
+    evaluate_qa_parser.add_argument(
+        "--workers",
+        type=int,
+        default=1,
+        help="Concurrent Blind Judge workers",
     )
     evaluate_qa_parser.add_argument(
         "--out",
@@ -838,6 +1027,40 @@ def build_parser() -> argparse.ArgumentParser:
         help="Path to custom .env file",
     )
     audit_parser.set_defaults(func=cmd_export_human_audit)
+
+    # Subcommand: score-human-audit
+    score_audit_parser = subparsers.add_parser(
+        "score-human-audit",
+        help="Compute Cohen's kappa between completed human_audit.csv and Blind Judge",
+        description="Unblind completed human annotations and compute inter-annotator agreement.",
+        formatter_class=argparse.ArgumentDefaultsHelpFormatter,
+    )
+    score_audit_parser.add_argument(
+        "--csv",
+        type=str,
+        default="reports/human_audit.csv",
+        help="Completed human audit CSV path",
+    )
+    score_audit_parser.add_argument(
+        "--key-file",
+        type=str,
+        default=None,
+        help="Unblinding key JSON path",
+    )
+    score_audit_parser.add_argument(
+        "--judge-checkpoint",
+        type=str,
+        default="outputs/judge_eval.jsonl",
+        help="Blind LLM Judge checkpoint JSONL path",
+    )
+    score_audit_parser.add_argument(
+        "--out",
+        "-o",
+        type=str,
+        default=None,
+        help="Optional output JSON path for agreement metrics",
+    )
+    score_audit_parser.set_defaults(func=cmd_score_human_audit)
 
     return parser
 

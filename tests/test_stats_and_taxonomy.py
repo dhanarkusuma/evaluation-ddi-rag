@@ -256,3 +256,11 @@ def test_comparative_reporter_slicing_and_markdown(
     assert "DDI-RAG Benchmark v0.2.0: Comparative Evaluation Report" in md
     assert "system_a" in md
     assert "system_b" in md
+    assert "Performance Sliced by Graph Topology" in md
+    assert "Negative Rejection Sliced by Negative Subtype" in md
+    assert "Pairwise & Evidence Recall Sliced by RxNorm Resolution Type" in md
+    # Verify non-zero Retrieval Miss count for system_b is rendered (not silently 0)
+    sys_b_tax_line = next(
+        ln for ln in md.splitlines() if ln.startswith("| **system_b**") and "/" in ln
+    )
+    assert "| 1 |" in sys_b_tax_line

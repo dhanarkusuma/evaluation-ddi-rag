@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import tempfile
 import time
@@ -24,6 +25,7 @@ from ddi_qa.retriever.retriever import Retriever
 cfg = json.loads(sys.argv[1])
 bench_path = Path(cfg["benchmark_path"])
 out_path = Path(cfg["output_path"])
+limit = cfg.get("limit")
 out_path.parent.mkdir(parents=True, exist_ok=True)
 
 done_ids = set()
@@ -35,24 +37,39 @@ if out_path.exists():
                 done_ids.add(json.loads(line).get("query_id"))
 
 retriever = Retriever()
+retriever.initialize()
 builder = ContextBuilder(config=ContextBuilderConfig(include_question=True, indicate_no_ddi=True))
 
+count = 0
 with bench_path.open("r", encoding="utf-8") as fin, out_path.open("a", encoding="utf-8") as fout:
     for line in fin:
         line = line.strip()
         if not line:
             continue
+        if limit is not None and count >= int(limit):
+            break
+        count += 1
         item = json.loads(line)
         qid = item["query_id"]
         if qid in done_ids:
             continue
         query = item.get("user_query") or item.get("query") or ""
-        t0 = time.perf_counter()
-        scored = retriever.retrieve(query)
-        scored_dict = scored.to_dict()
-        gt_dict = scored_dict.get("traversal_result", scored_dict)
-        context_text = builder.build(gt_dict, question=query)
-        latency_ms = (time.perf_counter() - t0) * 1000.0
+        scored_dict = None
+        context_text = ""
+        latency_ms = 0.0
+        for attempt in range(1, 5):
+            try:
+                t0 = time.perf_counter()
+                scored = retriever.retrieve(query)
+                scored_dict = scored.to_dict()
+                gt_dict = scored_dict.get("traversal_result", scored_dict)
+                context_text = builder.build(gt_dict, question=query)
+                latency_ms = (time.perf_counter() - t0) * 1000.0
+                break
+            except Exception as err:
+                if attempt == 4:
+                    raise
+                time.sleep(2 ** attempt)
         row = {
             "query_id": qid,
             "base_group_id": item.get("base_group_id", ""),
@@ -63,6 +80,8 @@ with bench_path.open("r", encoding="utf-8") as fin, out_path.open("a", encoding=
         }
         fout.write(json.dumps(row, ensure_ascii=False) + "\\n")
         fout.flush()
+        if count % 50 == 0:
+            print(f"[kg-batch] Processed {count} queries...", flush=True)
 """
 
 
@@ -392,11 +411,30 @@ def parse_kg_traversal_payload(
     )
 
 
+def _build_kg_subprocess_env(config: AdapterConfig | None) -> dict[str, str]:
+    """Construct child subprocess environment with optional KG query-processing overrides."""
+    env = dict(os.environ)
+    if config is None:
+        return env
+    if config.kg_recognition_method:
+        env["QUERY_PROCESSING_RECOGNITION_METHOD"] = config.kg_recognition_method
+    if config.kg_langextract_model_id:
+        env["QUERY_PROCESSING_LANGEXTRACT_MODEL_ID"] = config.kg_langextract_model_id
+    if config.kg_langextract_api_key:
+        env["QUERY_PROCESSING_LANGEXTRACT_API_KEY"] = config.kg_langextract_api_key
+        env["LANGEXTRACT_API_KEY"] = config.kg_langextract_api_key
+        if (config.kg_langextract_model_id or "").startswith(("gpt-", "o1", "o3", "o4")):
+            env.setdefault("OPENAI_API_KEY", config.kg_langextract_api_key)
+    return env
+
+
 def run_kg_batch_retrieval(
     *,
     benchmark_path: Path,
     output_path: Path,
     repo_dir: Path,
+    limit: int | None = None,
+    config: AdapterConfig | None = None,
     timeout_seconds: float | None = None,
 ) -> Path:
     """Execute zero-cold-start batch retrieval inside `../kg-ddi-qa`'s `uv` environment."""
@@ -404,6 +442,7 @@ def run_kg_batch_retrieval(
         {
             "benchmark_path": str(benchmark_path.resolve()),
             "output_path": str(output_path.resolve()),
+            "limit": limit,
         }
     )
     subprocess.run(
@@ -417,6 +456,7 @@ def run_kg_batch_retrieval(
             _INLINE_KG_BATCH_SCRIPT,
             cfg_payload,
         ],
+        env=_build_kg_subprocess_env(config),
         check=True,
         timeout=timeout_seconds,
     )
@@ -539,6 +579,7 @@ class KGDDIAdapter:
                 capture_output=True,
                 text=True,
                 check=True,
+                env=_build_kg_subprocess_env(self.config),
                 timeout=self.config.timeout_seconds,
             )
             ctx_proc = subprocess.run(
@@ -559,6 +600,7 @@ class KGDDIAdapter:
                 capture_output=True,
                 text=True,
                 check=True,
+                env=_build_kg_subprocess_env(self.config),
                 timeout=self.config.timeout_seconds,
             )
             elapsed_ms = (time.perf_counter() - t0) * 1000.0

@@ -204,3 +204,36 @@ def test_evidence_scorer(ddi_fetcher: DDIFetcher) -> None:
     assert metrics.evidence_ddi_recall == 1.0
     assert metrics.evidence_full_hit_rate == 1.0
     assert metrics.evidence_zero_hit_rate == 0.0
+
+    # Regression test: extra intermediate KG nodes in linked_rxcuis must never push entity_linking_rate > 1.0
+    kg_out = QARunOutput(
+        query_id="q_ev_01",
+        system_name="kg_ddi",
+        retrieved_context="kg evidence",
+        retrieved_pairs=[("1191", "11289")],
+        linked_rxcuis=["1191", "11289", "5640"],
+        pairwise_statuses={"11289|1191": "DDI_FOUND"},
+    )
+    kg_metrics = evidence_scorer.score_run([pos_item], [kg_out])
+    assert kg_metrics.entity_linking_rate == 1.0
+    assert kg_metrics.unresolved_entity_rate == 0.0
+
+    # Regression test: duplicate predicted pairs in LLM JSON must be deduplicated cleanly
+    scorer = QAScorer(normalizer)
+    dup_out = QARunOutput(
+        query_id="q_ev_01",
+        system_name="hybrid",
+        retrieved_context="evidence text",
+        retrieved_pairs=[("1191", "11289")],
+        llm_output=LLMOutput(
+            has_interaction=True,
+            interactions=[
+                LLMInteractionItem(drug_a="warfarin", drug_b="aspirin", severity="Major"),
+                LLMInteractionItem(drug_a="aspirin", drug_b="warfarin", severity="Major"),
+            ],
+            answer="Duplicate pair entry.",
+        ),
+    )
+    dup_metrics = scorer.score_run([pos_item], [dup_out])
+    assert dup_metrics.pairwise_precision == 1.0
+    assert dup_metrics.exact_pair_set_match_em == 1.0

@@ -5,6 +5,7 @@ import logging
 import os
 import time
 from collections.abc import Callable, Sequence
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 from typing import Any
 
@@ -20,6 +21,12 @@ from evaluation_ddi_rag.runners.base import (
 )
 from evaluation_ddi_rag.runners.checkpoint import JSONLCheckpoint
 from evaluation_ddi_rag.runners.prompts import build_qa_messages
+from evaluation_ddi_rag.runners.rate_limiter import (
+    TokenRateLimiter,
+    compute_backoff_seconds,
+    estimate_message_tokens,
+    is_rate_limit_error,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -32,9 +39,19 @@ class SharedLLMGenerator:
         config: QAConfig | None = None,
         *,
         mock_fn: Callable[[list[dict[str, str]]], str] | None = None,
+        rate_limiter: TokenRateLimiter | None = None,
     ) -> None:
         self.config = config if config is not None else QAConfig()
         self.mock_fn = mock_fn
+        self.rate_limiter = (
+            rate_limiter
+            if rate_limiter is not None
+            else TokenRateLimiter(
+                tpm_limit=self.config.tpm_limit,
+                rpm_limit=self.config.rpm_limit,
+                safety_margin=self.config.safety_margin,
+            )
+        )
         self._openai_client: Any = None
         self._gemini_client: Any = None
 
@@ -51,6 +68,7 @@ class SharedLLMGenerator:
                 api_key=api_key,
                 base_url=self.config.base_url,
                 timeout=self.config.timeout_seconds,
+                max_retries=0,
             )
         return self._openai_client
 
@@ -147,29 +165,49 @@ class SharedLLMGenerator:
     ) -> tuple[str, int, int]:
         attempts = 0
         last_err: Exception | None = None
-        while attempts < self.config.max_retries:
+        est_tokens = estimate_message_tokens(messages, completion_reserve=160)
+        max_attempts = (
+            self.config.max_retries
+            if self.config.provider == "mock"
+            else max(self.config.max_retries, 8)
+        )
+
+        while attempts < max_attempts:
             attempts += 1
+            if self.config.provider != "mock":
+                self.rate_limiter.acquire(est_tokens)
             try:
                 if self.config.provider == "mock":
                     return self._generate_raw_mock(messages)
                 if self.config.provider in ("openai", "openai_compatible"):
-                    return self._generate_raw_openai(messages)
+                    raw_text, p_tok, c_tok = self._generate_raw_openai(messages)
+                    self.rate_limiter.reconcile(est_tokens, p_tok + c_tok)
+                    return raw_text, p_tok, c_tok
                 if self.config.provider == "gemini":
-                    return self._generate_raw_gemini(messages)
+                    raw_text, p_tok, c_tok = self._generate_raw_gemini(messages)
+                    self.rate_limiter.reconcile(est_tokens, p_tok + c_tok)
+                    return raw_text, p_tok, c_tok
                 raise ValueError(f"Unknown generator provider: '{self.config.provider}'")
             except Exception as e:  # noqa: BLE001
                 last_err = e
+                rate_limited = is_rate_limit_error(e)
+                allowed = max_attempts if rate_limited else self.config.max_retries
+                wait_s = compute_backoff_seconds(e, attempts)
+                if rate_limited and self.config.provider != "mock":
+                    self.rate_limiter.notify_rate_limit(wait_s)
                 logger.warning(
-                    "Transient error during generation (attempt %d/%d): %s",
+                    "Transient error during generation (attempt %d/%d, retry_in=%.2fs): %s",
                     attempts,
-                    self.config.max_retries,
+                    allowed,
+                    wait_s if attempts < allowed else 0.0,
                     e,
                 )
-                if attempts < self.config.max_retries:
-                    time.sleep(min(2 ** attempts, 8))
+                if attempts >= allowed:
+                    break
+                time.sleep(wait_s)
 
         raise RuntimeError(
-            f"Failed LLM generation after {self.config.max_retries} attempts: {last_err}"
+            f"Failed LLM generation after {attempts} attempts: {last_err}"
         ) from last_err
 
     def generate(
@@ -244,7 +282,15 @@ class SharedLLMGenerator:
         item: QABenchmarkItem,
     ) -> QARunOutput:
         """Run retrieval and controlled generation for a single benchmark query."""
-        retrieval = adapter.retrieve(item.user_query)
+        retrieve_fn: Any = adapter.retrieve
+        try:
+            retrieval = retrieve_fn(
+                item.user_query,
+                query_id=item.query_id,
+                base_group_id=item.base_group_id,
+            )
+        except TypeError:
+            retrieval = adapter.retrieve(item.user_query)
         llm_output, telemetry, parse_error, error_msg = self.generate(
             user_query=item.user_query,
             retrieved_context=retrieval.context_text,
@@ -277,6 +323,7 @@ class SharedLLMGenerator:
         items: Sequence[QABenchmarkItem],
         checkpoint_path: Path | str,
         *,
+        max_workers: int = 1,
         show_progress: bool = False,
     ) -> list[QARunOutput]:
         """Execute benchmark evaluation with crash-safe JSONL checkpointing and idempotent resume."""
@@ -286,24 +333,45 @@ class SharedLLMGenerator:
             rec.query_id: rec for rec in checkpoint.load_qa_outputs()
         }
 
-        results: list[QARunOutput] = []
-        for idx, item in enumerate(items, 1):
-            if item.query_id in completed_ids and item.query_id in existing_outputs:
-                results.append(existing_outputs[item.query_id])
-                continue
+        pending = [
+            it
+            for it in items
+            if not (it.query_id in completed_ids and it.query_id in existing_outputs)
+        ]
 
-            if show_progress:
-                logger.info(
-                    "[%s] Processing %d/%d (query_id=%s)",
-                    adapter.system_name,
-                    idx,
-                    len(items),
-                    item.query_id,
-                )
+        if max_workers <= 1 or len(pending) <= 1:
+            for idx, item in enumerate(pending, 1):
+                if show_progress and (idx == 1 or idx % 50 == 0 or idx == len(pending)):
+                    print(
+                        f"[{adapter.system_name}] Processing {idx}/{len(pending)} (query_id={item.query_id})",
+                        flush=True,
+                    )
+                run_output = self.run_item(adapter, item)
+                checkpoint.append(run_output)
+                existing_outputs[item.query_id] = run_output
+        else:
+            # Warm adapter cache and HTTP client once on main thread before spawning workers
+            if hasattr(adapter, "_ensure_cache_loaded"):
+                adapter._ensure_cache_loaded()  # type: ignore[attr-defined]
+            if self.config.provider in ("openai", "openai_compatible"):
+                self._get_openai_client()
+            elif self.config.provider == "gemini":
+                self._get_gemini_client()
+            done_count = 0
+            with ThreadPoolExecutor(max_workers=max_workers) as pool:
+                future_to_item = {
+                    pool.submit(self.run_item, adapter, item): item
+                    for item in pending
+                }
+                for fut in as_completed(future_to_item):
+                    run_output = fut.result()
+                    checkpoint.append(run_output)
+                    existing_outputs[run_output.query_id] = run_output
+                    done_count += 1
+                    if show_progress and (done_count == 1 or done_count % 50 == 0 or done_count == len(pending)):
+                        print(
+                            f"[{adapter.system_name}] Completed {done_count}/{len(pending)} pending queries",
+                            flush=True,
+                        )
 
-            run_output = self.run_item(adapter, item)
-            checkpoint.append(run_output)
-            existing_outputs[item.query_id] = run_output
-            results.append(run_output)
-
-        return results
+        return [existing_outputs[it.query_id] for it in items if it.query_id in existing_outputs]

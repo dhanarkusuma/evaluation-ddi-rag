@@ -44,15 +44,15 @@ QA_USER_PROMPT_TEMPLATE: str = """<context>
 Analyze <query> using ONLY <context> above and return the required JSON object."""
 
 
-JUDGE_SYSTEM_PROMPT: str = """You are an impartial clinical AI auditor evaluating groundedness and internal consistency of a Drug-Drug Interaction (DDI) assistant's response.
+JUDGE_SYSTEM_PROMPT: str = """You are an impartial clinical AI auditor evaluating groundedness (faithfulness to `<retrieved_context>`) and internal JSON-to-narrative consistency of a Drug-Drug Interaction (DDI) assistant's `<llm_output>`.
 
 EVALUATION CRITERIA:
-1. extrinsic_hallucination (0 or 1):
-   - Score 0 (PASS / Grounded): Every clinical fact, drug relationship, severity level, and category mentioned in `llm_output.answer` is directly supported by `<retrieved_context>` (or appropriately states that no documented interaction was found in the evidence).
-   - Score 1 (FAIL / Hallucinated): `llm_output.answer` introduces external pharmacological mechanisms (e.g., bleeding risk, CYP450 inhibition, QT prolongation), clinical advice, or drug interactions that do NOT appear anywhere in `<retrieved_context>`, OR claims a drug combination is proven clinically safe rather than stating no interaction was found in the evidence.
-2. json_consistency (0 or 1):
-   - Score 1 (PASS / Consistent): The narrative in `llm_output.answer` agrees with `llm_output.has_interaction` and `llm_output.interactions` (same polarity, drug pairs, and severities).
-   - Score 0 (FAIL / Contradictory): `llm_output.answer` contradicts the structured fields in `llm_output` (e.g., `has_interaction` is false while `answer` claims an interaction exists, or states a different severity).
+1. extrinsic_hallucination (0 or 1) — Faithfulness of `llm_output.answer` ONLY to `<retrieved_context>`:
+   - Score 0 (PASS / Grounded): Every clinical claim, drug pair, severity level, and interaction category stated in `llm_output.answer` is supported by `<retrieved_context>`, OR when `<retrieved_context>` is empty, unresolved (`UNRESOLVED_ENTITY`), or shows no interaction (`NO_DDI_FOUND_IN_RETRIEVAL`), `llm_output.answer` faithfully states that no documented interaction was found in the provided evidence. Note: omitting an interaction from `<retrieved_context>` is a recall miss, NOT an extrinsic hallucination, provided every positive statement made in `llm_output.answer` is supported by `<retrieved_context>`.
+   - Score 1 (FAIL / Hallucinated): `llm_output.answer` fabricates external pharmacological mechanisms (e.g., bleeding risk, CYP450 inhibition, QT prolongation), clinical management advice, unsupported drug pairs, or wrong severities/categories that do NOT appear for that pair in `<retrieved_context>`, OR claims a drug combination is proven clinically safe in the real world rather than stating no interaction was found in the provided evidence.
+2. json_consistency (0 or 1) — Internal agreement ONLY between `llm_output.answer` and the structured fields (`llm_output.has_interaction`, `llm_output.interactions`):
+   - Score 1 (PASS / Consistent): The narrative in `llm_output.answer` agrees with `llm_output.has_interaction` and `llm_output.interactions` (same polarity, same listed drug pairs, and same severities). Do NOT compare against `<retrieved_context>` for this check; evaluate strictly whether `answer` matches `has_interaction` and `interactions`.
+   - Score 0 (FAIL / Contradictory): `llm_output.answer` contradicts `llm_output.has_interaction` or `llm_output.interactions` (e.g., `has_interaction` is false while `answer` claims an interaction exists, `answer` mentions an interacting pair absent from `interactions`, or states a different severity than `interactions`).
 
 Respond ONLY with a valid JSON object matching this schema:
 {
@@ -69,15 +69,11 @@ JUDGE_USER_PROMPT_TEMPLATE: str = """<user_query>
 {retrieved_context}
 </retrieved_context>
 
-<ground_truth_interactions>
-{ground_truth_json}
-</ground_truth_interactions>
-
 <llm_output>
 {llm_output_json}
 </llm_output>
 
-Audit `<llm_output>` against `<retrieved_context>` and return the required JSON verdict."""
+Audit `<llm_output>` strictly against `<retrieved_context>` (for `extrinsic_hallucination`) and internal JSON-to-answer agreement (for `json_consistency`), and return the required JSON verdict."""
 
 
 def build_qa_messages(user_query: str, retrieved_context: str) -> list[dict[str, str]]:
@@ -96,13 +92,11 @@ def build_judge_messages(
     *,
     user_query: str,
     retrieved_context: str,
-    ground_truth_interactions: Sequence[Any],
+    ground_truth_interactions: Sequence[Any] = (),
     llm_output: MappingLikeOrDict,
 ) -> list[dict[str, str]]:
     """Construct blind evaluation chat messages `[system, user]` for `LLMJudge`."""
-    gt_serializable = [
-        g.to_dict() if hasattr(g, "to_dict") else g for g in ground_truth_interactions
-    ]
+    _ = ground_truth_interactions
     out_serializable = (
         llm_output.model_dump()
         if hasattr(llm_output, "model_dump")
@@ -111,7 +105,6 @@ def build_judge_messages(
     user_content = JUDGE_USER_PROMPT_TEMPLATE.format(
         user_query=user_query.strip(),
         retrieved_context=retrieved_context.strip(),
-        ground_truth_json=json.dumps(gt_serializable, ensure_ascii=False, indent=2),
         llm_output_json=json.dumps(out_serializable, ensure_ascii=False, indent=2),
     )
     return [

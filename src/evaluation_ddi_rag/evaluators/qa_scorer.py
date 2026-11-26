@@ -29,6 +29,16 @@ _SEVERITY_ORDER: dict[SeverityLevel, int] = {
 }
 
 
+def _normalize_atc_category(raw: str) -> str:
+    """Normalize DDInter ATC category strings by stripping boilerplate wrapper phrases."""
+    s = " ".join(raw.strip().lower().split()).rstrip(".")
+    if s.startswith("interaction involving "):
+        s = s.removeprefix("interaction involving ").strip()
+    if s.endswith(" drugs"):
+        s = s.removesuffix(" drugs").strip()
+    return s
+
+
 def compute_ordinal_weighted_kappa(
     actual: Sequence[SeverityLevel],
     pred: Sequence[SeverityLevel],
@@ -229,28 +239,34 @@ class QAScorer:
                 else:
                     tn_q += 1
 
-            # 2. Pairwise extraction
+            # 2. Pairwise extraction (deduplicating normalized pairs consistently with ErrorTaxonomyClassifier)
             pred_items = (
                 out.llm_output.interactions  # type: ignore[union-attr]
                 if has_llm_out and out.llm_output  # type: ignore[union-attr]
                 else []
             )
-            total_pred_pairs += len(pred_items)
             total_gt_pairs += len(item.ground_truth_interactions)
 
-            normalized_preds: list[tuple[str, str]] = []
-            valid_pred_items: list[Any] = []
+            dedup_preds_by_pair: dict[tuple[str, str], Any] = {}
             for pi in pred_items:
                 np = self.normalizer.normalize_pair(pi.drug_a, pi.drug_b)
-                if np is not None:
-                    normalized_preds.append(np)
-                    valid_pred_items.append(pi)
-                else:
-                    a = self.normalizer.resolve_drug(pi.drug_a) or str(pi.drug_a).strip()
-                    b = self.normalizer.resolve_drug(pi.drug_b) or str(pi.drug_b).strip()
+                if np is None:
+                    a = self.normalizer.resolve_drug(pi.drug_a) or str(pi.drug_a).strip().lower()
+                    b = self.normalizer.resolve_drug(pi.drug_b) or str(pi.drug_b).strip().lower()
                     if a and b and a != b:
-                        normalized_preds.append((min(a, b), max(a, b)))
-                        valid_pred_items.append(pi)
+                        np = (min(a, b), max(a, b))
+                if np is None:
+                    continue
+                existing = dedup_preds_by_pair.get(np)
+                if (
+                    existing is None
+                    or _SEVERITY_ORDER[pi.severity] > _SEVERITY_ORDER[existing.severity]
+                ):
+                    dedup_preds_by_pair[np] = pi
+
+            normalized_preds = list(dedup_preds_by_pair.keys())
+            valid_pred_items = list(dedup_preds_by_pair.values())
+            total_pred_pairs += len(valid_pred_items)
 
             alignment = self.normalizer.align_pairs(
                 normalized_preds, item.ground_truth_interactions
@@ -260,7 +276,7 @@ class QAScorer:
             total_matched += q_matched
 
             # Exact Pair-Set Match (EM)
-            q_fp = len(pred_items) - q_matched
+            q_fp = len(valid_pred_items) - q_matched
             q_fn = len(item.ground_truth_interactions) - q_matched
             if q_fp == 0 and q_fn == 0:
                 exact_match_queries += 1
@@ -286,11 +302,13 @@ class QAScorer:
 
                 if gt_rec.interaction_categories:
                     atc_gt_total += len(gt_rec.interaction_categories)
-                    pred_cats_lower = {
-                        c.strip().lower() for c in pred_rec.interaction_categories
+                    pred_cats_norm = {
+                        _normalize_atc_category(c)
+                        for c in pred_rec.interaction_categories
+                        if _normalize_atc_category(c)
                     }
                     for c_gt in gt_rec.interaction_categories:
-                        if c_gt.strip().lower() in pred_cats_lower:
+                        if _normalize_atc_category(c_gt) in pred_cats_norm:
                             atc_pred_hit += 1
 
             # 3. Intra-query non-interacting pairs FPR
@@ -338,26 +356,37 @@ class QAScorer:
             (intra_fp_count / total_intra_pairs) if total_intra_pairs > 0 else 0.0
         )
 
-        # Attribute fidelity
-        sev_exact_match = (
-            sum(
+        # Attribute fidelity (evaluated on matched pairs; 0.0 if positive GT pairs existed but none matched)
+        if actual_severities:
+            sev_exact_match = sum(
                 1
                 for a, p in zip(actual_severities, pred_severities, strict=True)
                 if a == p
+            ) / len(actual_severities)
+            f1_4 = compute_macro_f1(
+                actual_severities, pred_severities, _SEVERITY_CLASSES_4
             )
-            / len(actual_severities)
-            if actual_severities
-            else 1.0
-        )
+            f1_3 = compute_macro_f1(
+                actual_severities, pred_severities, _SEVERITY_CLASSES_3
+            )
+            kappa = compute_ordinal_weighted_kappa(actual_severities, pred_severities)
+        elif total_gt_pairs > 0:
+            sev_exact_match = 0.0
+            f1_4 = 0.0
+            f1_3 = 0.0
+            kappa = 0.0
+        else:
+            sev_exact_match = 1.0
+            f1_4 = 1.0
+            f1_3 = 1.0
+            kappa = 1.0
 
-        f1_4 = compute_macro_f1(
-            actual_severities, pred_severities, _SEVERITY_CLASSES_4
-        )
-        f1_3 = compute_macro_f1(
-            actual_severities, pred_severities, _SEVERITY_CLASSES_3
-        )
-        kappa = compute_ordinal_weighted_kappa(actual_severities, pred_severities)
-        atc_recall = (atc_pred_hit / atc_gt_total) if atc_gt_total > 0 else 1.0
+        if atc_gt_total > 0:
+            atc_recall = atc_pred_hit / atc_gt_total
+        elif total_gt_pairs > 0:
+            atc_recall = 0.0
+        else:
+            atc_recall = 1.0
 
         return QAMetrics(
             system_name=system_name,

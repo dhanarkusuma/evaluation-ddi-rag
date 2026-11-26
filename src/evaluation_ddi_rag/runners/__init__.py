@@ -35,6 +35,13 @@ from evaluation_ddi_rag.runners.prompts import (
     build_judge_messages,
     build_qa_messages,
 )
+from evaluation_ddi_rag.runners.rate_limiter import (
+    TokenRateLimiter,
+    compute_backoff_seconds,
+    estimate_message_tokens,
+    is_rate_limit_error,
+    parse_retry_after_seconds,
+)
 
 __all__ = [
     "JUDGE_SYSTEM_PROMPT",
@@ -54,14 +61,19 @@ __all__ = [
     "RetrievalResult",
     "RunTelemetry",
     "SharedLLMGenerator",
+    "TokenRateLimiter",
     "build_judge_messages",
     "build_qa_messages",
+    "compute_backoff_seconds",
     "decode_pair_key",
     "encode_pair_key",
+    "estimate_message_tokens",
     "extract_k2_retrieved_pairs",
     "format_k2_documents_for_context",
+    "is_rate_limit_error",
     "parse_hybrid_trace_payload",
     "parse_kg_traversal_payload",
+    "parse_retry_after_seconds",
     "run_hybrid_batch_retrieval",
     "run_kg_batch_retrieval",
 ]
