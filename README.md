@@ -1,6 +1,6 @@
 # evaluation-ddi-rag
 
-Hybrid RAG Evaluation & Dataset Generation Toolkit for Drug-Drug Interaction (DDI) Retrieval across Knowledge Levels (`K0`, `K1`, `K2`).
+Unified Drug-Drug Interaction (DDI) Evaluation Platform for comparative RAG assessment (`v0.2.0`). Compares Hybrid Retrieval RAG (`ddi-rag` K2) and Knowledge Graph RAG (`kg-ddi-qa`) against clinical pharmacology ground truth.
 
 ---
 
@@ -14,89 +14,103 @@ Copy `.env.example` to `.env`:
 cp .env.example .env
 ```
 
-Verify or update the dataset paths in `.env` if stored in custom directories:
-- `DDI_INTER_DATASET`: DDInter 2.0 interaction dataset directory (`ddinter_downloads_code_{A..V}.csv`)
-- `RXNORM_INGREDIENTS`: RxNorm canonical ingredients table (`rx_norm_ingredients.csv`)
-- `RXNORM_PRECISE_INGREDIENT`: RxNorm precise ingredients table (`rx_norm_normalize_precise_ingredients.csv`)
-- `RXNORM_INGREDIENT_SYNONYMS`: RxNorm ingredient synonyms table (`rx_norm_ingredient_synonyms.csv`)
-- `RXNORM_PRECISE_INGREDIENT_SYNONYMS`: RxNorm precise ingredient synonyms table (`rx_norm_precise_ingredients_synonyms.csv`)
-- `RXNORM_BRAND_PRODUCTS`: RxNorm brand products table (`rx_norm_brand_products.csv`)
+Key environment configuration variables:
+- **Corpus & Datasets:**
+  - `DDI_INTER_DATASET`: DDInter 2.0 dataset directory (`ddinter_downloads_code_{A..V}.csv`)
+  - `RXNORM_INGREDIENTS`: RxNorm canonical ingredients table (`rx_norm_ingredients.csv`)
+  - `RXNORM_PRECISE_INGREDIENT`: RxNorm precise ingredients table (`rx_norm_normalize_precise_ingredients.csv`)
+  - `RXNORM_INGREDIENT_SYNONYMS`: RxNorm ingredient synonyms table (`rx_norm_ingredient_synonyms.csv`)
+  - `RXNORM_PRECISE_INGREDIENT_SYNONYMS`: RxNorm precise ingredient synonyms table (`rx_norm_precise_ingredients_synonyms.csv`)
+  - `RXNORM_BRAND_PRODUCTS`: RxNorm brand products table (`rx_norm_brand_products.csv`)
+- **System Adapters:**
+  - `HYBRID_RAG_MODE`: `in_process` (direct Python import), `subprocess` (batch worker script), or `http`
+  - `HYBRID_RAG_REPO_DIR`: Path to sibling `ddi-rag` repository (default: `../ddi-rag`)
+  - `HYBRID_RAG_K2_DOCS_PATH`: Path to corpus `output/K2/documents.jsonl`
+  - `KG_RAG_MODE`: `subprocess`, `in_process`, or `http`
+  - `KG_RAG_REPO_DIR`: Path to sibling `kg-ddi-qa` repository (default: `../kg-ddi-qa`)
+- **Shared LLM Generator:**
+  - `GENERATOR_PROVIDER`: `openai`, `gemini`, `openai_compatible`, or `mock`
+  - `GENERATOR_MODEL`: LLM model name (default: `gpt-4o-mini`)
+  - `GENERATOR_TEMPERATURE`: Fixed temperature (default: `0.0`)
+  - `GENERATOR_SEED`: Deterministic seed (default: `42`)
+  - `OPENAI_API_KEY` / `GEMINI_API_KEY`: API keys
+- **Blind LLM Judge:**
+  - `JUDGE_PROVIDER`: `gemini`, `openai`, `openai_compatible`, or `mock`
+  - `JUDGE_MODEL`: Judge model name (default: `gemini-2.5-pro`)
 
 ---
 
-## CLI Usage
+## End-to-End Workflow & CLI Usage
 
-### View Available Commands & Options (`--help`)
+### 1. Build the Unified QA Benchmark (`build-qa-benchmark`)
+
+Generates 600 clinically grounded queries (500 positive across 4 sampling categories + 100 stratified negatives) with polarity-neutral clinical questions:
 
 ```bash
-uv run evaluation-ddi-rag --help
+uv run evaluation-ddi-rag build-qa-benchmark \
+  --out qa_benchmark.jsonl \
+  --seed 42 \
+  --n-negative 100
 ```
 
-Output:
-```text
-usage: evaluation-ddi-rag [-h] [--version] <command> ...
+### 2. Run Controlled Inference across RAG Arms (`run-qa`)
 
-Hybrid RAG Evaluation & Dataset Generation Toolkit
+Runs retrieval through system adapters and feeds context into the locked `SharedLLMGenerator`, checkpointing line-by-line to append-only JSONL:
 
-options:
-  -h, --help  show this help message and exit
-  --version   Show program's version number and exit
+```bash
+# Arm 1: Hybrid DDI-RAG (K2 top-5 dense + top-3 reranked)
+uv run evaluation-ddi-rag run-qa --system hybrid_k2_5_3 --benchmark qa_benchmark.jsonl --out outputs/qa_hybrid_5_3.jsonl
 
-Available Subcommands:
-  <command>
-    summary   Load knowledge buffer and display dataset summary statistics
+# Arm 2: Hybrid DDI-RAG (K2 top-8 dense + top-6 reranked)
+uv run evaluation-ddi-rag run-qa --system hybrid_k2_8_6 --benchmark qa_benchmark.jsonl --out outputs/qa_hybrid_8_6.jsonl
+
+# Arm 3: KG-DDI-QA (Neo4j Graph Traversal & Context Builder)
+uv run evaluation-ddi-rag run-qa --system kg_ddi        --benchmark qa_benchmark.jsonl --out outputs/qa_kg_ddi.jsonl
+
+# Optional Control Ablation: No-RAG (Closed-book generator baseline)
+uv run evaluation-ddi-rag run-qa --system no_rag        --benchmark qa_benchmark.jsonl --out outputs/qa_no_rag.jsonl
+```
+
+### 3. Score, Statistical Significance & Comparative Reporting (`evaluate-qa`)
+
+Computes multi-layer metrics (Major FNR, Sensitivity, Specificity/NRR, Intra-Query FPR, MCC, Pairwise F1, Exact Match EM, Ordinal Kappa, Evidence Recall), McNemar test, Paired Bootstrap 95% CIs, and Error Taxonomy breakdown:
+
+```bash
+uv run evaluation-ddi-rag evaluate-qa \
+  --benchmark qa_benchmark.jsonl \
+  --systems hybrid_k2_5_3=outputs/qa_hybrid_5_3.jsonl \
+            hybrid_k2_8_6=outputs/qa_hybrid_8_6.jsonl \
+            kg_ddi=outputs/qa_kg_ddi.jsonl \
+  --with-judge \
+  --out reports/comparative_report.json
+```
+
+Generates both `reports/comparative_report.json` and publication-ready Markdown tables in `reports/comparative_report.md`.
+
+### 4. Export Blinded Queries for Human Audit (`export-human-audit`)
+
+Exports a 50-query stratified blinded CSV for clinician audit alongside an encrypted/hidden key mapping file:
+
+```bash
+uv run evaluation-ddi-rag export-human-audit \
+  --benchmark qa_benchmark.jsonl \
+  --systems hybrid_k2_5_3=outputs/qa_hybrid_5_3.jsonl \
+            kg_ddi=outputs/qa_kg_ddi.jsonl \
+  --n 50 \
+  --out reports/human_audit.csv
 ```
 
 ---
 
-### View Summary Statistics (`summary`)
-
-Load all concept references and DDInter 2.0 records into `KnowledgeBuffer` and display formatted summary statistics:
+## Running Verification & Tests
 
 ```bash
-uv run evaluation-ddi-rag summary
-```
-
-Example Output:
-```text
-[INFO] Initializing DatasetConfig from: /home/dhanar/Projects/evaluation-ddi-rag/.env
-[INFO] Loading KnowledgeBuffer (Stage 1 Loader)...
-
-==================================================
- KnowledgeBuffer Summary Statistics              
-==================================================
-  Canonical Ingredients (IN)           :  14,718
-  Precise Ingredients (PIN)            :   3,659
-  Total Active Substances (IN + PIN)   :  18,377
-  Single-Ingredient Brands (IN)        :   4,034
-  Single-Ingredient Brands (PIN)       :   1,204
-  DDInter Resolved Rows                : 184,246
-  DDInter Unique Substance Pairs       : 133,455
-    - IN ↔ IN Pairs                    : 129,310
-    - IN ↔ PIN Pairs                   :   4,121
-    - PIN ↔ PIN Pairs                  :      24
-  Load Time (seconds)                  :   2.34s
---------------------------------------------------
-```
-
-#### JSON Output Format (`--json`)
-
-```bash
-uv run evaluation-ddi-rag summary --json
-```
-
-#### Custom Environment File (`--env-file`)
-
-```bash
-uv run evaluation-ddi-rag summary --env-file /path/to/custom.env
-```
-
----
-
-## Running Unit Tests
-
-Run the full test suite with `pytest`:
-
-```bash
+# Run full unit and integration test suite
 uv run pytest -v
+
+# Run Ruff linter
+uv run ruff check .
+
+# Run Pyright static type checker
+uv run pyright
 ```

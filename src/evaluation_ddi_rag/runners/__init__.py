@@ -12,6 +12,8 @@ from evaluation_ddi_rag.runners.base import (
     decode_pair_key,
     encode_pair_key,
 )
+from evaluation_ddi_rag.runners.checkpoint import JSONLCheckpoint
+from evaluation_ddi_rag.runners.generator import SharedLLMGenerator
 from evaluation_ddi_rag.runners.hybrid_adapter import (
     HybridK2Adapter,
     extract_k2_retrieved_pairs,
@@ -24,6 +26,7 @@ from evaluation_ddi_rag.runners.kg_adapter import (
     parse_kg_traversal_payload,
     run_kg_batch_retrieval,
 )
+from evaluation_ddi_rag.runners.norag_adapter import NoRAGAdapter
 from evaluation_ddi_rag.runners.prompts import (
     JUDGE_SYSTEM_PROMPT,
     JUDGE_USER_PROMPT_TEMPLATE,
@@ -40,14 +43,17 @@ __all__ = [
     "QA_USER_PROMPT_TEMPLATE",
     "BaseRAGAdapter",
     "HybridK2Adapter",
+    "JSONLCheckpoint",
     "JudgeOutput",
     "KGDDIAdapter",
     "LLMInteractionItem",
     "LLMOutput",
+    "NoRAGAdapter",
     "PairStatus",
     "QARunOutput",
     "RetrievalResult",
     "RunTelemetry",
+    "SharedLLMGenerator",
     "build_judge_messages",
     "build_qa_messages",
     "decode_pair_key",

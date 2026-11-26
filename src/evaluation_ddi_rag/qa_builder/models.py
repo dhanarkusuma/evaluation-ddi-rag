@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
 
 from evaluation_ddi_rag.document_linker.models import ResolutionType
@@ -146,3 +147,29 @@ class QABenchmarkItem:
             non_interacting_pairs=non_inter,
             k2_expected_doc_ids=k2_docs,
         )
+
+
+def load_qa_benchmark(path: str | Path) -> list[QABenchmarkItem]:
+    """Read a JSONL benchmark file into sequential `QABenchmarkItem` objects."""
+    import json
+
+    items: list[QABenchmarkItem] = []
+    with open(path, "r", encoding="utf-8") as f:
+        for line in f:
+            stripped = line.strip()
+            if stripped:
+                items.append(QABenchmarkItem.from_dict(json.loads(stripped)))
+    return items
+
+
+def write_qa_benchmark(items: Sequence[QABenchmarkItem], path: str | Path) -> None:
+    """Serialize benchmark items to a JSONL file."""
+    import json
+    from pathlib import Path
+
+    out_p = Path(path)
+    if out_p.parent:
+        out_p.parent.mkdir(parents=True, exist_ok=True)
+    with open(out_p, "w", encoding="utf-8") as f:
+        f.writelines(json.dumps(it.to_dict(), ensure_ascii=False) + "\n" for it in items)
+

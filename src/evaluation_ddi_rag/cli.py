@@ -5,9 +5,16 @@ import json
 import sys
 import time
 from collections.abc import Sequence
+from dataclasses import replace
 from pathlib import Path
+from typing import Any
 
-from evaluation_ddi_rag.config import DatasetConfig
+from evaluation_ddi_rag.config import (
+    AdapterConfig,
+    DatasetConfig,
+    JudgeConfig,
+    QAConfig,
+)
 from evaluation_ddi_rag.document_linker import (
     DocumentLinker,
     DocumentLinkerConfig,
@@ -16,8 +23,29 @@ from evaluation_ddi_rag.document_linker import (
     load_sampled_groups,
     write_linked_groups,
 )
+from evaluation_ddi_rag.evaluators import (
+    DrugNormalizer,
+    LLMJudge,
+    export_human_audit_csv,
+)
 from evaluation_ddi_rag.fetchers.ddi_fetcher import DDIFetcher
 from evaluation_ddi_rag.loaders.buffer import KnowledgeBuffer
+from evaluation_ddi_rag.qa_builder import (
+    ClinicalQueryBuilder,
+    QAEnricher,
+    load_qa_benchmark,
+    write_qa_benchmark,
+)
+from evaluation_ddi_rag.reporters import ComparativeReporter
+from evaluation_ddi_rag.runners import (
+    BaseRAGAdapter,
+    HybridK2Adapter,
+    JSONLCheckpoint,
+    KGDDIAdapter,
+    NoRAGAdapter,
+    QARunOutput,
+    SharedLLMGenerator,
+)
 from evaluation_ddi_rag.stages import (
     SamplingConfig,
     SurfaceAssigner,
@@ -289,31 +317,224 @@ def cmd_link_docs(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_build_qa_benchmark(args: argparse.Namespace) -> int:
+    """Build the unified 600-query QA benchmark with polarity-neutral queries."""
+    env_file = Path(args.env_file) if args.env_file else Path(".env")
+    out_path = Path(args.out) if args.out else Path("qa_benchmark.jsonl")
+
+    print(f"[INFO] Initializing knowledge buffer from: {env_file.resolve()}")
+    try:
+        dataset_cfg = DatasetConfig.from_env(env_path=env_file)
+        buffer = KnowledgeBuffer.from_config(dataset_cfg)
+        ddi_fetcher = DDIFetcher.from_buffer(buffer)
+        surface_assigner = SurfaceAssigner(buffer)
+        surface_index = SurfaceLinkingIndex.from_config(dataset_cfg, buffer)
+    except Exception as e:  # noqa: BLE001
+        print(f"[ERROR] Failed to initialize knowledge dependencies: {e}", file=sys.stderr)
+        return 1
+
+    sampling_cfg = SamplingConfig.for_qa_benchmark(
+        seed=args.seed,
+        n_negative=args.n_negative,
+    )
+
+    print(
+        f"[INFO] Sampling 500 positive + {args.n_negative} negative groups (seed={args.seed})..."
+    )
+    t0 = time.perf_counter()
+    groups = generate_sampled_groups(
+        ddi_fetcher=ddi_fetcher,
+        surface_assigner=surface_assigner,
+        config=sampling_cfg,
+        include_negatives=True,
+    )
+
+    enricher = QAEnricher(ddi_fetcher=ddi_fetcher, surface_index=surface_index)
+    builder = ClinicalQueryBuilder(seed=args.seed)
+
+    print(f"[INFO] Hydrating {len(groups)} items and synthesizing polarity-neutral queries...")
+    items = enricher.enrich_groups(groups, query_fn=builder)
+    t1 = time.perf_counter()
+
+    write_qa_benchmark(items, out_path)
+    print(
+        f"[INFO] Successfully created {len(items)} benchmark queries in {round(t1 - t0, 3)}s -> {out_path.resolve()}"
+    )
+    return 0
+
+
+def cmd_run_qa(args: argparse.Namespace) -> int:
+    """Execute controlled inference with checkpointing for a single RAG arm."""
+    env_file = Path(args.env_file) if args.env_file else Path(".env")
+    benchmark_path = Path(args.benchmark)
+    out_path = Path(args.out) if args.out else Path(f"outputs/qa_{args.system}.jsonl")
+
+    if not benchmark_path.exists():
+        print(f"[ERROR] Benchmark file not found: {benchmark_path.resolve()}", file=sys.stderr)
+        return 1
+
+    print(f"[INFO] Loading QA benchmark from: {benchmark_path.resolve()}")
+    items = load_qa_benchmark(benchmark_path)
+    if args.limit and args.limit > 0:
+        items = items[: args.limit]
+
+    # Initialize Adapter
+    adapter_cfg = AdapterConfig.from_env(env_path=env_file)
+    adapter: BaseRAGAdapter
+    if args.system == "hybrid_k2_5_3":
+        adapter = HybridK2Adapter.k2_best_value(adapter_cfg)
+    elif args.system == "hybrid_k2_8_6":
+        adapter = HybridK2Adapter.k2_clinical_safety(adapter_cfg)
+    elif args.system == "kg_ddi":
+        adapter = KGDDIAdapter(config=adapter_cfg)
+    elif args.system == "no_rag":
+        adapter = NoRAGAdapter()
+    else:
+        print(f"[ERROR] Unknown system: {args.system}", file=sys.stderr)
+        return 1
+
+    # Initialize Generator
+    qa_cfg = QAConfig.from_env(env_path=env_file)
+    if args.provider:
+        qa_cfg = replace(qa_cfg, provider=args.provider)
+    if args.model:
+        qa_cfg = replace(qa_cfg, model=args.model)
+    if args.seed is not None:
+        qa_cfg = replace(qa_cfg, seed=args.seed)
+
+    generator = SharedLLMGenerator(qa_cfg)
+    print(
+        f"[INFO] Running {args.system} arm with {qa_cfg.provider} ({qa_cfg.model}) on {len(items)} queries..."
+    )
+    t0 = time.perf_counter()
+    outputs = generator.run_benchmark(
+        adapter=adapter,
+        items=items,
+        checkpoint_path=out_path,
+        show_progress=True,
+    )
+    t1 = time.perf_counter()
+
+    parse_errors = sum(1 for o in outputs if o.parse_error)
+    print(
+        f"[INFO] Completed {len(outputs)} queries ({parse_errors} parse errors) in {round(t1 - t0, 3)}s -> {out_path.resolve()}"
+    )
+    return 0
+
+
+def cmd_evaluate_qa(args: argparse.Namespace) -> int:
+    """Evaluate runs, compute statistics, execute blind judge, and render comparative report."""
+    env_file = Path(args.env_file) if args.env_file else Path(".env")
+    benchmark_path = Path(args.benchmark)
+    out_json = Path(args.out) if args.out else Path("reports/comparative_report.json")
+
+    if not benchmark_path.exists():
+        print(f"[ERROR] Benchmark file not found: {benchmark_path.resolve()}", file=sys.stderr)
+        return 1
+
+    items = load_qa_benchmark(benchmark_path)
+    system_runs: dict[str, list[QARunOutput]] = {}
+
+    for sys_entry in args.systems:
+        name, sep, path_str = sys_entry.partition("=")
+        if not sep:
+            print(f"[ERROR] Invalid system entry '{sys_entry}', expected 'name=path'", file=sys.stderr)
+            return 1
+        ckpt = JSONLCheckpoint(path_str.strip())
+        system_runs[name.strip()] = ckpt.load_qa_outputs()
+
+    print(
+        f"[INFO] Evaluating {len(items)} queries across systems: {list(system_runs.keys())}"
+    )
+
+    judge_records: dict[str, dict[str, Any]] | None = None
+    if args.with_judge:
+        judge_ckpt = Path(args.judge_checkpoint)
+        judge_cfg = JudgeConfig.from_env(env_path=env_file)
+        judge = LLMJudge(judge_cfg)
+        print(f"[INFO] Executing blind LLM Judge auditing -> {judge_ckpt.resolve()}...")
+        judge_records = judge.evaluate_runs(
+            items=items,
+            system_runs=system_runs,
+            checkpoint_path=judge_ckpt,
+            show_progress=True,
+        )
+
+    dataset_cfg = DatasetConfig.from_env(env_path=env_file)
+    buffer = KnowledgeBuffer.from_config(dataset_cfg)
+    ddi_fetcher = DDIFetcher.from_buffer(buffer)
+    normalizer = DrugNormalizer(ddi_fetcher)
+
+    reporter = ComparativeReporter(normalizer)
+    report = reporter.generate_report(
+        items=items,
+        system_runs=system_runs,
+        judge_records=judge_records,  # type: ignore[arg-type]
+    )
+    reporter.save_report(report, out_json)
+
+    md_text = reporter.render_markdown(report)
+    print("\n" + md_text)
+    print(f"[INFO] Report saved to: {out_json.resolve()} (and {out_json.with_suffix('.md').resolve()})")
+    return 0
+
+
+def cmd_export_human_audit(args: argparse.Namespace) -> int:
+    """Export a stratified blinded CSV for expert clinical audit."""
+    benchmark_path = Path(args.benchmark)
+    out_csv = Path(args.out) if args.out else Path("reports/human_audit.csv")
+    key_file = Path(args.key_file) if args.key_file else out_csv.with_suffix(".key.json")
+
+    items = load_qa_benchmark(benchmark_path)
+    system_runs: dict[str, list[QARunOutput]] = {}
+
+    for sys_entry in args.systems:
+        name, sep, path_str = sys_entry.partition("=")
+        if not sep:
+            continue
+        ckpt = JSONLCheckpoint(path_str.strip())
+        system_runs[name.strip()] = ckpt.load_qa_outputs()
+
+    n = args.n_samples if hasattr(args, "n_samples") and args.n_samples else args.n
+
+    export_human_audit_csv(
+        items=items,
+        system_runs=system_runs,
+        out_csv_path=out_csv,
+        key_file_path=key_file,
+        n_samples=n,
+        seed=args.seed,
+    )
+    print(f"[INFO] Exported {n} blinded samples -> {out_csv.resolve()}")
+    print(f"[INFO] Unblinding key saved to -> {key_file.resolve()}")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
-    """Build the command-line argument parser."""
+    """Build root ArgumentParser with all subcommands."""
     parser = argparse.ArgumentParser(
         prog="evaluation-ddi-rag",
-        description="Hybrid RAG Evaluation & Dataset Generation Toolkit",
+        description="Unified Drug-Drug Interaction RAG Evaluation Platform (v0.2.0)",
         formatter_class=argparse.ArgumentDefaultsHelpFormatter,
     )
     parser.add_argument(
         "--version",
+        "-V",
         action="version",
         version=f"%(prog)s {__version__}",
-        help="Show program's version number and exit",
     )
 
     subparsers = parser.add_subparsers(
-        title="Available Subcommands",
+        title="subcommands",
         dest="subcommand",
-        metavar="<command>",
+        help="Target operation to execute",
     )
 
     # Subcommand: summary
     summary_parser = subparsers.add_parser(
         "summary",
-        help="Load knowledge buffer and display dataset summary statistics",
-        description="Load all RxNorm concept references and DDInter 2.0 interaction records into KnowledgeBuffer and print summary statistics.",
+        help="Print summary statistics of the KnowledgeBuffer",
+        description="Load Stage 1 datasets into KnowledgeBuffer and output descriptive statistics.",
         formatter_class=argparse.ArgumentDefaultsHelpFormatter,
     )
     summary_parser.add_argument(
@@ -325,6 +546,7 @@ def build_parser() -> argparse.ArgumentParser:
     summary_parser.add_argument(
         "--json",
         action="store_true",
+        default=False,
         help="Output summary statistics as formatted JSON",
     )
     summary_parser.set_defaults(func=cmd_summary)
@@ -332,8 +554,8 @@ def build_parser() -> argparse.ArgumentParser:
     # Subcommand: generate
     generate_parser = subparsers.add_parser(
         "generate",
-        help="Generate deduplicated Stage 1-4 evaluation groups as JSON",
-        description="Run Stages 1-4 with shared cross-stage deduplication and export sampled groups to JSON for K0/K1/K2 retrieval evaluation.",
+        help="Run 4 sampling stages to generate evaluation entity groups",
+        description="Sample multi-entity clinical groups across single, chained, mixed, and full alias stages.",
         formatter_class=argparse.ArgumentDefaultsHelpFormatter,
     )
     generate_parser.add_argument(
@@ -375,26 +597,26 @@ def build_parser() -> argparse.ArgumentParser:
         "-i",
         type=str,
         default=None,
-        help="Input sampled groups file path (overrides SAMPLE_GROUP_PATH)",
+        help="Input sampled groups file path",
     )
     link_parser.add_argument(
         "--output",
         "-o",
         type=str,
         default=None,
-        help="Output file path (default: sampled_groups_<level>.jsonl)",
+        help="Output file path",
     )
     link_parser.add_argument(
         "--knowledge-level",
         type=str,
         default=None,
-        help="Target knowledge level: K0, K1, or K2 (overrides KNOWLEDGE_LEVEL)",
+        help="Target knowledge level: K0, K1, or K2",
     )
     link_parser.add_argument(
         "--document-dir",
         type=str,
         default=None,
-        help="Base corpus directory (overrides DOCUMENT_DIR)",
+        help="Base corpus directory",
     )
     link_parser.add_argument(
         "--format",
@@ -422,6 +644,200 @@ def build_parser() -> argparse.ArgumentParser:
         help="Output summary statistics as formatted JSON",
     )
     link_parser.set_defaults(func=cmd_link_docs)
+
+    # Subcommand: build-qa-benchmark
+    build_benchmark_parser = subparsers.add_parser(
+        "build-qa-benchmark",
+        help="Build unified 600-query QA benchmark with polarity-neutral queries",
+        description="Sample 500 positive and stratified negative queries with clinical grounding facts.",
+        formatter_class=argparse.ArgumentDefaultsHelpFormatter,
+    )
+    build_benchmark_parser.add_argument(
+        "--env-file",
+        type=str,
+        default=".env",
+        help="Path to custom .env file",
+    )
+    build_benchmark_parser.add_argument(
+        "--out",
+        "-o",
+        type=str,
+        default="qa_benchmark.jsonl",
+        help="Output benchmark JSONL path",
+    )
+    build_benchmark_parser.add_argument(
+        "--n-negative",
+        type=int,
+        default=100,
+        help="Number of stratified negative queries",
+    )
+    build_benchmark_parser.add_argument(
+        "--seed",
+        type=int,
+        default=42,
+        help="Deterministic random seed",
+    )
+    build_benchmark_parser.set_defaults(func=cmd_build_qa_benchmark)
+
+    # Subcommand: run-qa
+    run_qa_parser = subparsers.add_parser(
+        "run-qa",
+        help="Execute controlled inference with checkpointing for a RAG arm",
+        description="Run retrieval and locked LLM generation on the QA benchmark with resumable JSONL caching.",
+        formatter_class=argparse.ArgumentDefaultsHelpFormatter,
+    )
+    run_qa_parser.add_argument(
+        "--system",
+        type=str,
+        required=True,
+        choices=["hybrid_k2_5_3", "hybrid_k2_8_6", "kg_ddi", "no_rag"],
+        help="Target RAG system or control ablation to execute",
+    )
+    run_qa_parser.add_argument(
+        "--benchmark",
+        type=str,
+        default="qa_benchmark.jsonl",
+        help="Path to input benchmark JSONL",
+    )
+    run_qa_parser.add_argument(
+        "--out",
+        "-o",
+        type=str,
+        default=None,
+        help="Output JSONL checkpoint path",
+    )
+    run_qa_parser.add_argument(
+        "--provider",
+        type=str,
+        choices=["openai", "gemini", "openai_compatible", "mock"],
+        default=None,
+        help="Generator provider override",
+    )
+    run_qa_parser.add_argument(
+        "--model",
+        type=str,
+        default=None,
+        help="Generator model override",
+    )
+    run_qa_parser.add_argument(
+        "--seed",
+        type=int,
+        default=None,
+        help="Generator seed override",
+    )
+    run_qa_parser.add_argument(
+        "--limit",
+        type=int,
+        default=None,
+        help="Optional limit on number of queries to evaluate",
+    )
+    run_qa_parser.add_argument(
+        "--env-file",
+        type=str,
+        default=".env",
+        help="Path to custom .env file",
+    )
+    run_qa_parser.set_defaults(func=cmd_run_qa)
+
+    # Subcommand: evaluate-qa
+    evaluate_qa_parser = subparsers.add_parser(
+        "evaluate-qa",
+        help="Score system runs and generate comparative report",
+        description="Compute Layer 1–3 metrics, statistical significance, error taxonomy, and Markdown report.",
+        formatter_class=argparse.ArgumentDefaultsHelpFormatter,
+    )
+    evaluate_qa_parser.add_argument(
+        "--benchmark",
+        type=str,
+        default="qa_benchmark.jsonl",
+        help="Path to input benchmark JSONL",
+    )
+    evaluate_qa_parser.add_argument(
+        "--systems",
+        nargs="+",
+        required=True,
+        help="System name=path mappings (e.g., hybrid_k2_5_3=outputs/qa_hybrid_5_3.jsonl kg_ddi=outputs/qa_kg_ddi.jsonl)",
+    )
+    evaluate_qa_parser.add_argument(
+        "--with-judge",
+        action="store_true",
+        default=False,
+        help="Run blind LLM-as-a-Judge audit",
+    )
+    evaluate_qa_parser.add_argument(
+        "--judge-checkpoint",
+        type=str,
+        default="outputs/judge_eval.jsonl",
+        help="Judge checkpoint JSONL path",
+    )
+    evaluate_qa_parser.add_argument(
+        "--out",
+        "-o",
+        type=str,
+        default="reports/comparative_report.json",
+        help="Comparative report JSON output path",
+    )
+    evaluate_qa_parser.add_argument(
+        "--env-file",
+        type=str,
+        default=".env",
+        help="Path to custom .env file",
+    )
+    evaluate_qa_parser.set_defaults(func=cmd_evaluate_qa)
+
+    # Subcommand: export-human-audit
+    audit_parser = subparsers.add_parser(
+        "export-human-audit",
+        help="Export stratified blinded CSV for expert human audit",
+        description="Sample stratified queries across systems and error strata for clinical blinded review.",
+        formatter_class=argparse.ArgumentDefaultsHelpFormatter,
+    )
+    audit_parser.add_argument(
+        "--benchmark",
+        type=str,
+        default="qa_benchmark.jsonl",
+        help="Path to input benchmark JSONL",
+    )
+    audit_parser.add_argument(
+        "--systems",
+        nargs="+",
+        required=True,
+        help="System name=path mappings",
+    )
+    audit_parser.add_argument(
+        "--n",
+        "--n-samples",
+        type=int,
+        dest="n",
+        default=50,
+        help="Number of queries to sample",
+    )
+    audit_parser.add_argument(
+        "--out",
+        "-o",
+        type=str,
+        default="reports/human_audit.csv",
+        help="Output CSV path",
+    )
+    audit_parser.add_argument(
+        "--key-file",
+        type=str,
+        default=None,
+        help="Output unblinding key JSON path",
+    )
+    audit_parser.add_argument(
+        "--seed",
+        type=int,
+        default=42,
+        help="Random seed for blinded sampling",
+    )
+    audit_parser.add_argument(
+        "--env-file",
+        type=str,
+        default=".env",
+        help="Path to custom .env file",
+    )
+    audit_parser.set_defaults(func=cmd_export_human_audit)
 
     return parser
 
