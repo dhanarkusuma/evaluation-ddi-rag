@@ -222,3 +222,13 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 output/
+
+# Evaluation v0.2.0 generated caches & large/temporary artifacts
+outputs/
+backups/
+*.tar.gz
+qa_benchmark.jsonl
+reports/smoke_10_report.*
+reports/comparative_report.json
+reports/human_audit.csv
+reports/human_audit.key.json
