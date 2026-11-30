@@ -4,12 +4,12 @@ from evaluation_ddi_rag.loaders.buffer import KnowledgeBuffer
 
 
 def test_substance_loader_counts(knowledge_buffer: KnowledgeBuffer) -> None:
-    """Verify len(buffer.substance_loader) == 18_377 (14,718 IN + 3,659 PIN)."""
+    """Verify len(buffer.substance_loader) == 18_406 (14,718 IN + 3,688 PIN)."""
     summary = knowledge_buffer.summary()
     assert summary["in_substances"] == 14_718
-    assert summary["pin_substances"] == 3_659
-    assert summary["total_substances"] == 18_377
-    assert len(knowledge_buffer.substance_loader) == 18_377
+    assert summary["pin_substances"] == 3_688
+    assert summary["total_substances"] == 18_406
+    assert len(knowledge_buffer.substance_loader) == 18_406
 
 
 def test_ddi_loader_counts_and_breakdown(knowledge_buffer: KnowledgeBuffer) -> None:
@@ -162,11 +162,12 @@ def test_knowledge_buffer_immutable_tuples_and_pure_rxnorm_ref(
     assert isinstance(knowledge_buffer.brand_ref_concept["11289"], tuple)
     assert isinstance(knowledge_buffer.product_ref_concept["11289"], tuple)
     assert isinstance(knowledge_buffer.precise_ref_concept["7646"], tuple)
-    assert isinstance(knowledge_buffer.synonym_ref_concept["11289"], tuple)
+    assert isinstance(knowledge_buffer.synonym_ref_concept["74"], tuple)
+    assert "11289" not in knowledge_buffer.synonym_ref_concept
     assert isinstance(knowledge_buffer.in_to_pin_rxcuis["7646"], tuple)
 
-    # Pure untouched RxNorm: precise_ref_concept has all 2,480 keys
-    assert len(knowledge_buffer.precise_ref_concept) == 2_480
+    # Pure untouched RxNorm: precise_ref_concept has all 2,496 keys
+    assert len(knowledge_buffer.precise_ref_concept) == 2_496
 
     # Retains both participating and non-participating PINs in pure RxNorm reference table
     lower_om_pins = [

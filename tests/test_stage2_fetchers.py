@@ -176,7 +176,7 @@ def test_fetcher_substance_pools_and_separation(
 
     # 2. Non-participant pool
     non_participants = ddi_fetcher.get_non_participant_substances()
-    assert len(non_participants) == 16_771
+    assert len(non_participants) == 16_800
     expected_non_participants = (
         knowledge_buffer.substance_loader - ddi_fetcher.ddi_participants
     )
@@ -191,7 +191,7 @@ def test_fetcher_substance_pools_and_separation(
     )
     assert len(fetcher_n2.get_participant_substances()) == 1_600  # -6 active parent INs
     assert (
-        len(fetcher_n2.get_non_participant_substances()) == 16_727
+        len(fetcher_n2.get_non_participant_substances()) == 16_756
     )  # -44 non-active parent INs
     assert fetcher_n2.get_participant_substances().isdisjoint(
         fetcher_n2.get_non_participant_substances()

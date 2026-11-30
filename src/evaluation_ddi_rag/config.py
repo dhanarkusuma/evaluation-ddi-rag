@@ -39,6 +39,31 @@ def _load_env_file(dotenv_path: Path) -> dict[str, str]:
     return env_vars
 
 
+def _parse_env_bool(raw: str | None, default: bool) -> bool:
+    """Parse boolean environment variable string deterministically."""
+    if raw is None or not raw.strip():
+        return default
+    cleaned = raw.strip().lower()
+    if cleaned in {"true", "1", "yes", "on"}:
+        return True
+    if cleaned in {"false", "0", "no", "off"}:
+        return False
+    raise ValueError(
+        f"Invalid boolean environment value {raw!r}. Expected true/false/1/0/yes/no."
+    )
+
+
+def _parse_optional_cap(raw: str | None, default: int | None) -> int | None:
+    """Parse optional positive integer cap (`0`, negative, or `none`/`unlimited` -> `None`)."""
+    if raw is None or not raw.strip():
+        return default
+    cleaned = raw.strip().lower()
+    if cleaned in {"none", "null", "unlimited"}:
+        return None
+    val = int(cleaned)
+    return val if val > 0 else None
+
+
 @dataclass(frozen=True, slots=True)
 class DatasetConfig:
     ddi_inter_dataset: Path
@@ -47,9 +72,12 @@ class DatasetConfig:
     rxnorm_ingredient_synonyms: Path
     rxnorm_precise_ingredient_synonyms: Path
     rxnorm_brand_products: Path
+    only_rxnorm: bool = True
+    alias_cap: int | None = 10
+    product_cap: int | None = 10
 
     def __post_init__(self) -> None:
-        """Validate existence of all configured files and directories."""
+        """Validate existence of all configured files/directories and cap invariants."""
         paths = [
             ("DDI_INTER_DATASET", self.ddi_inter_dataset),
             ("RXNORM_INGREDIENTS", self.rxnorm_ingredients),
@@ -66,6 +94,14 @@ class DatasetConfig:
                 raise FileNotFoundError(
                     f"Configured dataset path for '{name}' does not exist: {path.resolve()}"
                 )
+        if self.alias_cap is not None and self.alias_cap <= 0:
+            raise ValueError(
+                f"alias_cap must be a positive integer or None, got {self.alias_cap}."
+            )
+        if self.product_cap is not None and self.product_cap <= 0:
+            raise ValueError(
+                f"product_cap must be a positive integer or None, got {self.product_cap}."
+            )
 
     @classmethod
     def from_env(
@@ -87,6 +123,12 @@ class DatasetConfig:
             p = Path(raw)
             return p if p.is_absolute() else root_dir / p
 
+        def _get_raw(key: str) -> str | None:
+            env_val = os.environ.get(key)
+            if env_val is not None and env_val.strip() != "":
+                return env_val
+            return file_env.get(key)
+
         return cls(
             ddi_inter_dataset=_get_path("DDI_INTER_DATASET", "datasets/ddinter2.0"),
             rxnorm_ingredients=_get_path(
@@ -107,6 +149,11 @@ class DatasetConfig:
             rxnorm_brand_products=_get_path(
                 "RXNORM_BRAND_PRODUCTS", "datasets/rxnorm/rx_norm_brand_products.csv"
             ),
+            only_rxnorm=_parse_env_bool(
+                _get_raw("BUILD_KNOWLEDGE_ONLY_RXNORM"), default=True
+            ),
+            alias_cap=_parse_optional_cap(_get_raw("ALIAS_CAP"), default=10),
+            product_cap=_parse_optional_cap(_get_raw("PRODUCT_CAP"), default=10),
         )
 
 

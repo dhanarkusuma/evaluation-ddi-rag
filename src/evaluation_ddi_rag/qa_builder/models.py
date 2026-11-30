@@ -27,6 +27,7 @@ class GroundTruthInteraction:
     interaction_categories: tuple[str, ...]
     resolution_type: ResolutionType
     was_retargeted: bool = False
+    effective_rxcuis: tuple[str, str] | None = None
 
     @property
     def facts(self) -> tuple[InteractionFact, ...]:
@@ -37,7 +38,7 @@ class GroundTruthInteraction:
         )
 
     def to_dict(self) -> dict[str, Any]:
-        return {
+        payload: dict[str, Any] = {
             "sampled_rxcuis": list(self.sampled_rxcuis),
             "resolved_ddi_rxcuis": [list(pair) for pair in self.resolved_ddi_rxcuis],
             "canonical_names": list(self.canonical_names),
@@ -46,12 +47,21 @@ class GroundTruthInteraction:
             "resolution_type": self.resolution_type,
             "was_retargeted": self.was_retargeted,
         }
+        if self.effective_rxcuis is not None:
+            payload["effective_rxcuis"] = list(self.effective_rxcuis)
+        return payload
 
     @classmethod
     def from_dict(cls, data: Mapping[str, Any]) -> GroundTruthInteraction:
         raw_sampled = data["sampled_rxcuis"]
         s_a, s_b = str(raw_sampled[0]).strip(), str(raw_sampled[1]).strip()
         sampled = (s_a, s_b) if s_a < s_b else (s_b, s_a)
+
+        raw_effective = data.get("effective_rxcuis")
+        effective: tuple[str, str] | None = None
+        if raw_effective is not None and len(raw_effective) == 2:
+            e_a, e_b = str(raw_effective[0]).strip(), str(raw_effective[1]).strip()
+            effective = (e_a, e_b) if e_a < e_b else (e_b, e_a)
 
         raw_resolved: Sequence[Sequence[str]] = data.get("resolved_ddi_rxcuis") or [
             sampled
@@ -74,6 +84,7 @@ class GroundTruthInteraction:
             ),
             resolution_type=data["resolution_type"],
             was_retargeted=bool(data.get("was_retargeted", False)),
+            effective_rxcuis=effective,
         )
 
 

@@ -140,6 +140,38 @@ class DrugNormalizer:
             return None
         return (cui_a, cui_b) if cui_a < cui_b else (cui_b, cui_a)
 
+    def _resolve_ddi_keys(self, rxcui_a: str, rxcui_b: str) -> tuple[tuple[str, str], ...] | None:
+        """Resolve `(rxcui_a, rxcui_b)` via Rule 1 / Rule 2A / Rule 2B downward inheritance."""
+        if rxcui_a == rxcui_b:
+            return None
+
+        a, b = (rxcui_a, rxcui_b) if rxcui_a < rxcui_b else (rxcui_b, rxcui_a)
+        ddi_loader = self.buffer.ddi_loader
+        if (a, b) in ddi_loader:
+            return ((a, b),)
+
+        root_a = self.fetcher.root_in(a)
+        root_b = self.fetcher.root_in(b)
+        if root_a == root_b:
+            return None
+
+        single_candidates: list[tuple[str, str]] = []
+        if root_b != b:
+            single_candidates.append((min(a, root_b), max(a, root_b)))
+        if root_a != a:
+            single_candidates.append((min(root_a, b), max(root_a, b)))
+
+        matched_single = sorted({key for key in single_candidates if key in ddi_loader})
+        if matched_single:
+            return tuple(matched_single)
+
+        if root_a != a and root_b != b:
+            both_key = (min(root_a, root_b), max(root_a, root_b))
+            if both_key in ddi_loader:
+                return (both_key,)
+
+        return None
+
     def matches_ground_truth(
         self,
         candidate_pair: Iterable[str],
@@ -148,9 +180,14 @@ class DrugNormalizer:
         """Return `True` iff `candidate_pair` matches `gt` under Rule 1 / Rule 2 inheritance.
 
         Accepts:
-            1. Exact match on `gt.sampled_rxcuis`
-            2. Match on any `gt.resolved_ddi_rxcuis` key (downward `IN -> PIN` inheritance)
-        Never accepts upward `PIN -> IN` projection when `gt` is an explicit `PIN` record.
+            1. Exact match on `gt.sampled_rxcuis` or `gt.effective_rxcuis`
+            2. Match on any `gt.resolved_ddi_rxcuis` key
+            3. Surface-narrowed `(PIN/IN, PIN/IN)` lattice combinations for
+               `IN-PIN-INHERITED` and `PIN-PIN-INHERITED`
+            4. Inherited-side only `(PIN_explicit, {PIN_inherited, IN_inherited})` for
+               `PIN-PIN-INHERITED-PARTIAL`
+        Strictly rejects upward `PIN -> IN` projection on `IN-IN`, `IN-PIN-EXPLICIT`,
+        `PIN-PIN-EXPLICIT`, and the explicit `PIN` side of `PIN-PIN-INHERITED-PARTIAL`.
         """
         items = [str(x).strip() for x in candidate_pair if str(x).strip()]
         if len(items) != 2:
@@ -161,10 +198,69 @@ class DrugNormalizer:
         if len(cand_set) != 2:
             return False
 
+        # 1. Direct match against sampled_rxcuis, effective_rxcuis, or resolved_ddi_rxcuis
         if cand_set == frozenset(gt.sampled_rxcuis):
             return True
+        if gt.effective_rxcuis is not None and cand_set == frozenset(gt.effective_rxcuis):
+            return True
+        if any(cand_set == frozenset(res_key) for res_key in gt.resolved_ddi_rxcuis):
+            return True
 
-        return any(cand_set == frozenset(res_key) for res_key in gt.resolved_ddi_rxcuis)
+        # 2. Strict Rule 1 guard: explicit records NEVER allow upward PIN -> IN projection
+        if gt.resolution_type in ("IN-IN", "IN-PIN-EXPLICIT", "PIN-PIN-EXPLICIT"):
+            return False
+
+        # 3. Full downward inheritance lattice (IN-PIN-INHERITED, PIN-PIN-INHERITED)
+        if gt.resolution_type in ("IN-PIN-INHERITED", "PIN-PIN-INHERITED"):
+            if gt.effective_rxcuis is not None:
+                eff_a, eff_b = gt.effective_rxcuis
+                admissible = {
+                    frozenset((x, y))
+                    for x in (eff_a, self.fetcher.root_in(eff_a))
+                    for y in (eff_b, self.fetcher.root_in(eff_b))
+                    if x != y
+                }
+                return cand_set in admissible
+
+            cand_keys = self._resolve_ddi_keys(resolved_a, resolved_b)
+            if cand_keys is None:
+                return False
+            return set(cand_keys).issubset(set(gt.resolved_ddi_rxcuis))
+
+        # 4. Partial inheritance guard (PIN-PIN-INHERITED-PARTIAL):
+        #    Keep the explicit PIN endpoint fixed; allow {PIN, root_IN} only on the inherited side.
+        if gt.resolution_type == "PIN-PIN-INHERITED-PARTIAL":
+            if gt.effective_rxcuis is not None:
+                eff_a, eff_b = gt.effective_rxcuis
+                eff_by_root = {
+                    self.fetcher.root_in(eff_a): eff_a,
+                    self.fetcher.root_in(eff_b): eff_b,
+                }
+                for r_a, r_b in gt.resolved_ddi_rxcuis:
+                    concept_a = self.buffer.rxcui_to_substance_concept.get(r_a)
+                    concept_b = self.buffer.rxcui_to_substance_concept.get(r_b)
+                    tty_a = concept_a.tty if concept_a is not None else "IN"
+                    tty_b = concept_b.tty if concept_b is not None else "IN"
+                    if tty_a == "PIN" and tty_b == "IN":
+                        explicit_pin, inherited_in = r_a, r_b
+                    elif tty_b == "PIN" and tty_a == "IN":
+                        explicit_pin, inherited_in = r_b, r_a
+                    else:
+                        continue
+                    inherited_pin = eff_by_root.get(inherited_in, inherited_in)
+                    for other_side in (inherited_pin, inherited_in):
+                        if explicit_pin != other_side and cand_set == frozenset(
+                            (explicit_pin, other_side)
+                        ):
+                            return True
+                return False
+
+            cand_keys = self._resolve_ddi_keys(resolved_a, resolved_b)
+            if cand_keys is None:
+                return False
+            return bool(set(cand_keys) & set(gt.resolved_ddi_rxcuis))
+
+        return False
 
     def matches_non_interacting_pair(
         self,
@@ -195,13 +291,16 @@ class DrugNormalizer:
         used_preds: set[int] = set()
         used_gts: set[int] = set()
 
-        # Pass 1: Exact sampled_rxcuis matches
+        # Pass 1: Exact sampled_rxcuis or effective_rxcuis matches
         for p_idx, cand in enumerate(candidate_pairs):
             cand_set = frozenset(cand)
             for g_idx, gt in enumerate(ground_truths):
                 if g_idx in used_gts:
                     continue
-                if cand_set == frozenset(gt.sampled_rxcuis):
+                if cand_set == frozenset(gt.sampled_rxcuis) or (
+                    gt.effective_rxcuis is not None
+                    and cand_set == frozenset(gt.effective_rxcuis)
+                ):
                     matched.append((p_idx, g_idx))
                     used_preds.add(p_idx)
                     used_gts.add(g_idx)

@@ -72,8 +72,8 @@ def test_cli_summary_json(capsys: pytest.CaptureFixture[str]) -> None:
     assert "elapsed_seconds" in payload
     summary = payload["summary"]
     assert summary["in_substances"] == 14718
-    assert summary["pin_substances"] == 3659
-    assert summary["total_substances"] == 18377
+    assert summary["pin_substances"] == 3688
+    assert summary["total_substances"] == 18406
     assert summary["homogeneous_brands"] == 5104
     assert summary["unique_ddi_pairs"] == 133455
     assert summary["unresolved_ddi_rows"] == 38137

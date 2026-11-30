@@ -218,6 +218,7 @@ class QAEnricher:
             ent_b = resolved_by_rxcui.get(sampled_sorted[1])
             eff_a = ent_a.effective_rxcui if ent_a is not None else sampled_sorted[0]
             eff_b = ent_b.effective_rxcui if ent_b is not None else sampled_sorted[1]
+            effective_sorted = (eff_a, eff_b) if eff_a < eff_b else (eff_b, eff_a)
 
             resolved = resolve_ddi_pair_keys(self.fetcher, eff_a, eff_b)
             if resolved is None:
@@ -271,6 +272,7 @@ class QAEnricher:
                     interaction_categories=tuple(categories_seen),
                     resolution_type=resolution_type,
                     was_retargeted=was_retargeted,
+                    effective_rxcuis=effective_sorted,
                 )
             )
 

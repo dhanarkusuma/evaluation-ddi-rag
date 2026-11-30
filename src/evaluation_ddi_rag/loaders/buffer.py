@@ -24,7 +24,7 @@ class KnowledgeBuffer:
     unresolved_ddi_loader: dict[tuple[str, str], UnresolvedDDIPair]
     substance_loader: set[str]
 
-    # surface_form requirement (immutable tuples)
+    # surface_form requirement (immutable tuples, uncapped for normalizer/linker resolution)
     brand_ref_concept: dict[str, tuple[str, ...]]
     product_ref_concept: dict[str, tuple[str, ...]]
     precise_ref_concept: dict[str, tuple[str, ...]]
@@ -39,6 +39,10 @@ class KnowledgeBuffer:
     resolved_ddi_rows: int
     unresolved_ddi_rows: int
     total_raw_ddi_rows: int
+
+    # K2 PRODUCT_CAP-aligned surface eligibility maps (None -> uncapped fallback)
+    capped_brand_ref_concept: dict[str, tuple[str, ...]] | None = None
+    capped_product_ref_concept: dict[str, tuple[str, ...]] | None = None
 
     @property
     def unique_unresolved_pairs(self) -> int:
@@ -88,11 +92,16 @@ class KnowledgeBuffer:
             precise_ingredients_path=config.rxnorm_precise_ingredient,
             ingredient_synonyms_path=config.rxnorm_ingredient_synonyms,
             precise_ingredient_synonyms_path=config.rxnorm_precise_ingredient_synonyms,
+            only_rxnorm=config.only_rxnorm,
+            alias_cap=config.alias_cap,
         )
 
         concepts_result = load_reference_concepts(
             precise_ingredients_path=config.rxnorm_precise_ingredient,
             brand_products_path=config.rxnorm_brand_products,
+            rxcui_to_substance_concept=resolver_result.rxcui_to_substance_concept,
+            in_to_pin_rxcuis=resolver_result.in_to_pin_rxcuis,
+            product_cap=config.product_cap,
         )
 
         ddi_result = load_ddi_dataset(
@@ -114,6 +123,19 @@ class KnowledgeBuffer:
         product_ref_concept = {
             k: tuple(v) for k, v in concepts_result.product_ref_concept.items()
         }
+        capped_brand_ref_concept = (
+            {k: tuple(v) for k, v in concepts_result.capped_brand_ref_concept.items()}
+            if config.product_cap is not None
+            else None
+        )
+        capped_product_ref_concept = (
+            {
+                k: tuple(v)
+                for k, v in concepts_result.capped_product_ref_concept.items()
+            }
+            if config.product_cap is not None
+            else None
+        )
         precise_ref_concept = {
             k: tuple(v) for k, v in concepts_result.precise_ref_concept.items()
         }
@@ -132,6 +154,8 @@ class KnowledgeBuffer:
             precise_ref_concept=precise_ref_concept,
             brand_ref_concept=brand_ref_concept,
             product_ref_concept=product_ref_concept,
+            capped_brand_ref_concept=capped_brand_ref_concept,
+            capped_product_ref_concept=capped_product_ref_concept,
             single_in_brands=concepts_result.single_in_brands,
             single_pin_brands=concepts_result.single_pin_brands,
             homogeneous_brands=concepts_result.homogeneous_brands,

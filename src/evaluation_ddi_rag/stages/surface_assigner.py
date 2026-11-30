@@ -38,12 +38,18 @@ class SurfaceAssigner:
         """Return sorted single-ingredient commercial brand names for an RxCUI.
 
         Filters out multi-ingredient combination brands so a brand name always
-        maps unambiguously to a single active substance.
+        maps unambiguously to a single active substance, while respecting the
+        configured K2 `PRODUCT_CAP` window when populated on `KnowledgeBuffer`.
 
         Args:
             rxcui: RxNorm concept identifier.
         """
-        raw_brands = self.buffer.brand_ref_concept.get(rxcui, ())
+        source_map = (
+            self.buffer.capped_brand_ref_concept
+            if self.buffer.capped_brand_ref_concept is not None
+            else self.buffer.brand_ref_concept
+        )
+        raw_brands = source_map.get(rxcui, ())
         single_brands = [
             b for b in raw_brands if self.buffer.is_single_ingredient_brand(b)
         ]
@@ -52,12 +58,18 @@ class SurfaceAssigner:
     def get_single_products(self, rxcui: str) -> tuple[str, ...]:
         """Return sorted single-ingredient clinical product strings for an RxCUI.
 
-        Filters out combination products containing ' / '.
+        Filters out combination products containing ' / ', while respecting the
+        configured K2 `PRODUCT_CAP` window when populated on `KnowledgeBuffer`.
 
         Args:
             rxcui: RxNorm concept identifier.
         """
-        raw_prods = self.buffer.product_ref_concept.get(rxcui, ())
+        source_map = (
+            self.buffer.capped_product_ref_concept
+            if self.buffer.capped_product_ref_concept is not None
+            else self.buffer.product_ref_concept
+        )
+        raw_prods = source_map.get(rxcui, ())
         single_prods = [p for p in raw_prods if " / " not in p]
         return tuple(sorted(set(single_prods)))
 
