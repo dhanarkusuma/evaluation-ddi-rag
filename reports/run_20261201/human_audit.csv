@@ -1,0 +1,3134 @@
+audit_id,user_query,retrieved_context,llm_answer,has_interaction_predicted,interactions_predicted,human_extrinsic_hallucination,human_json_consistency,human_notes
+AUDIT_001,"Assess pairwise drug interaction risks among diiodohydroxyquinoline, Thalomid, and Navelbine in a polypharmacy regimen.","Question:
+Assess pairwise drug interaction risks among diiodohydroxyquinoline, Thalomid, and Navelbine in a polypharmacy regimen.
+
+Nodes:
+(syn_251f54996fcee1e748661959784fff13a1bc85260b2362fa2acdb7e91c59faf2, Synonym, diiodohydroxyquinoline)
+(220239, Brand, Thalomid)
+(53557, Brand, Navelbine)
+(3435, Ingredient, iodoquinol)
+(ddi_d5763367efdd7f59, DDI, Moderate)
+(10432, Ingredient, thalidomide)
+(404450, Product, thalidomide 200 MG Oral Capsule [Thalomid])
+(ddi_e9539e4118181eb1, DDI, Moderate)
+(39541, Ingredient, vinorelbine)
+(1729423, Product, 5 ML vinorelbine 10 MG/ML Injection [Navelbine])
+(ddi_e58958942a3e06a2, DDI, Major)
+
+Edges:
+(syn_251f54996fcee1e748661959784fff13a1bc85260b2362fa2acdb7e91c59faf2, SYNONYM_OF, 3435)
+(ddi_d5763367efdd7f59, HAS_PARTICIPANT, 3435)
+(ddi_d5763367efdd7f59, HAS_PARTICIPANT, 10432)
+(404450, HAS_INGREDIENT, 10432)
+(220239, HAS_PRODUCT, 404450)
+(ddi_e9539e4118181eb1, HAS_PARTICIPANT, 3435)
+(ddi_e9539e4118181eb1, HAS_PARTICIPANT, 39541)
+(1729423, HAS_INGREDIENT, 39541)
+(53557, HAS_PRODUCT, 1729423)
+(ddi_e58958942a3e06a2, HAS_PARTICIPANT, 10432)
+(ddi_e58958942a3e06a2, HAS_PARTICIPANT, 39541)
+
+Interactions:
+(iodoquinol, thalidomide, Moderate, DDInter 2.0, Categories: Interaction involving antineoplastic and immunomodulating agents drugs)
+(iodoquinol, vinorelbine, Moderate, DDInter 2.0, Categories: Interaction involving antineoplastic and immunomodulating agents drugs)
+(thalidomide, vinorelbine, Major, DDInter 2.0, Categories: Interaction involving antineoplastic and immunomodulating agents drugs)
+
+Pairwise Retrieval Status:
+(iodoquinol, thalidomide, DDI_FOUND)
+(iodoquinol, vinorelbine, DDI_FOUND)
+(thalidomide, vinorelbine, DDI_FOUND)","There are documented interactions among the drugs: diiodohydroxyquinoline (iodoquinol) interacts moderately with both Thalomid (thalidomide) and Navelbine (vinorelbine), while Thalomid and Navelbine have a major interaction.",1,iodoquinol + thalidomide (Moderate); iodoquinol + vinorelbine (Moderate); thalidomide + vinorelbine (Major),,,
+AUDIT_002,"Review the potential drug-drug interaction profile for a patient taking Disal, Prevymis, and ""romiplostim 0.25 MG Injection [Nplate]"" simultaneously.","[Document 1 | ID: doc_4c644e4f9e936540 | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Romiplostim.
+Drug B: Carfilzomib.
+Reported interaction categories and severity levels:
+- Interaction involving antineoplastic and immunomodulating agents drugs: Major.
+- Interaction involving blood and blood forming organs drugs: Major.
+Source: DDInter (ddinter_downloads_code_B.csv; ddinter_downloads_code_L.csv).
+
+---
+Ingredient: romiplostim
+Used in products: romiplostim 0.125 MG Injection [Nplate], romiplostim 0.25 MG Injection [Nplate], romiplostim 0.5 MG Injection [Nplate]
+Used in brands: Nplate
+---
+
+---
+Ingredient: carfilzomib
+Used in products: carfilzomib 10 MG Injection [Kyprolis], carfilzomib 30 MG Injection [Kyprolis], carfilzomib 60 MG Injection [Kyprolis]
+Used in brands: Kyprolis
+---
+
+[Document 2 | ID: doc_1fb1c655eef5d4cd | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Letermovir.
+Drug B: Siponimod.
+Reported interaction categories and severity levels:
+- Interaction involving antineoplastic and immunomodulating agents drugs: Major.
+Source: DDInter (ddinter_downloads_code_L.csv).
+
+---
+Ingredient: letermovir
+Used in products: 12 ML letermovir 20 MG/ML Injection [Prevymis], 24 ML letermovir 20 MG/ML Injection [Prevymis], letermovir 120 MG Oral Pellet [Prevymis], letermovir 20 MG Oral Pellet [Prevymis], letermovir 240 MG Oral Tablet [Prevymis], letermovir 480 MG Oral Tablet [Prevymis]
+Used in brands: Prevymis
+---
+
+---
+Ingredient: siponimod
+Used in products: siponimod 0.25 MG Oral Tablet [Mayzent], siponimod 1 MG Oral Tablet [Mayzent], siponimod 2 MG Oral Tablet [Mayzent]
+Used in brands: Mayzent
+---
+
+[Document 3 | ID: doc_50338fbb4ee2a1e3 | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Letermovir.
+Drug B: Everolimus.
+Reported interaction categories and severity levels:
+- Interaction involving antineoplastic and immunomodulating agents drugs: Major.
+Source: DDInter (ddinter_downloads_code_L.csv).
+
+---
+Ingredient: letermovir
+Used in products: 12 ML letermovir 20 MG/ML Injection [Prevymis], 24 ML letermovir 20 MG/ML Injection [Prevymis], letermovir 120 MG Oral Pellet [Prevymis], letermovir 20 MG Oral Pellet [Prevymis], letermovir 240 MG Oral Tablet [Prevymis], letermovir 480 MG Oral Tablet [Prevymis]
+Used in brands: Prevymis
+---
+
+---
+Ingredient: everolimus
+Used in products: everolimus 0.25 MG Oral Tablet [Zortress], everolimus 0.5 MG Oral Tablet [Zortress], everolimus 0.75 MG Oral Tablet [Zortress], everolimus 1 MG Oral Tablet [Zortress], everolimus 10 MG Oral Tablet [Afinitor], everolimus 10 MG Oral Tablet [Torpenz], everolimus 10 MG Oral Tablet [Yulithira], everolimus 2 MG Tablet for Oral Suspension [Afinitor], everolimus 2.5 MG Oral Tablet [Afinitor], everolimus 2.5 MG Oral Tablet [Torpenz]
+Used in brands: Afinitor, Torpenz, Yulithira, Zortress
+---
+
+[Document 4 | ID: doc_56608c6b1356d77f | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Letermovir.
+Drug B: Midostaurin.
+Reported interaction categories and severity levels:
+- Interaction involving antineoplastic and immunomodulating agents drugs: Moderate.
+Source: DDInter (ddinter_downloads_code_L.csv).
+
+---
+Ingredient: letermovir
+Used in products: 12 ML letermovir 20 MG/ML Injection [Prevymis], 24 ML letermovir 20 MG/ML Injection [Prevymis], letermovir 120 MG Oral Pellet [Prevymis], letermovir 20 MG Oral Pellet [Prevymis], letermovir 240 MG Oral Tablet [Prevymis], letermovir 480 MG Oral Tablet [Prevymis]
+Used in brands: Prevymis
+---
+
+---
+Ingredient: midostaurin
+Used in products: midostaurin 25 MG Oral Capsule [Rydapt]
+Used in brands: Rydapt
+---
+
+[Document 5 | ID: doc_eea5fe03802e93af | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Letermovir.
+Drug B: Aprepitant.
+Reported interaction categories and severity levels:
+- Interaction involving alimentary tract and metabolism drugs: Moderate.
+Source: DDInter (ddinter_downloads_code_A.csv).
+
+---
+Ingredient: letermovir
+Used in products: 12 ML letermovir 20 MG/ML Injection [Prevymis], 24 ML letermovir 20 MG/ML Injection [Prevymis], letermovir 120 MG Oral Pellet [Prevymis], letermovir 20 MG Oral Pellet [Prevymis], letermovir 240 MG Oral Tablet [Prevymis], letermovir 480 MG Oral Tablet [Prevymis]
+Used in brands: Prevymis
+---
+
+---
+Ingredient: aprepitant
+Used in products: 18 ML aprepitant 7.2 MG/ML Injection [Cinvanti], 4.4 ML aprepitant 7.2 MG/ML Injection [Aponvie], aprepitant 125 MG Oral Capsule [Emend], aprepitant 125 MG Powder for Oral Suspension [Emend], aprepitant 40 MG Oral Capsule [Emend], aprepitant 80 MG Oral Capsule [Emend]
+Used in brands: Aponvie, Cinvanti, Emend
+---
+
+[Document 6 | ID: doc_4c2581078576af41 | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Letermovir.
+Drug B: Apixaban.
+Reported interaction categories and severity levels:
+- Interaction involving blood and blood forming organs drugs: Moderate.
+Source: DDInter (ddinter_downloads_code_B.csv).
+
+---
+Ingredient: letermovir
+Used in products: 12 ML letermovir 20 MG/ML Injection [Prevymis], 24 ML letermovir 20 MG/ML Injection [Prevymis], letermovir 120 MG Oral Pellet [Prevymis], letermovir 20 MG Oral Pellet [Prevymis], letermovir 240 MG Oral Tablet [Prevymis], letermovir 480 MG Oral Tablet [Prevymis]
+Used in brands: Prevymis
+---
+
+---
+Ingredient: apixaban
+Used in products: apixaban 0.15 MG Powder for Oral Suspension [Eliquis], apixaban 0.5 MG Tablet for Oral Suspension [Eliquis], apixaban 2.5 MG Oral Tablet [Eliquis], apixaban 5 MG Oral Tablet [Eliquis]
+Used in brands: Eliquis
+---",There is a documented major interaction between romiplostim and letermovir. No interaction with Disal was found in the provided evidence.,1,romiplostim + letermovir (Major),,,
+AUDIT_003,"Is there any clinically significant interaction within the combination of Supprelin, Noxafil, and Kisqali?","Question:
+Is there any clinically significant interaction within the combination of Supprelin, Noxafil, and Kisqali?
+
+Nodes:
+(220125, Brand, Supprelin)
+(356772, Brand, Noxafil)
+(1873984, Brand, Kisqali)
+(1294641, Product, histrelin acetate 0.00271 MG/HR Drug Implant [Supprelin])
+(1294622, PreciseIngredient, histrelin acetate)
+(50975, Ingredient, histrelin)
+(ddi_f4acfe44ae8b0340, DDI, Moderate)
+(282446, Ingredient, posaconazole)
+(2558607, Product, posaconazole 300 MG Powder for Oral Suspension [Noxafil])
+(1873989, Product, ribociclib 200 MG Oral Tablet [Kisqali])
+(1873916, Ingredient, ribociclib)
+(1873978, PreciseIngredient, ribociclib succinate)
+(ddi_4bf1cf7bfc2788a9, DDI, Major)
+
+Edges:
+(220125, HAS_PRODUCT, 1294641)
+(1294641, HAS_INGREDIENT, 1294622)
+(1294622, FORM_OF, 50975)
+(ddi_f4acfe44ae8b0340, HAS_PARTICIPANT, 50975)
+(ddi_f4acfe44ae8b0340, HAS_PARTICIPANT, 282446)
+(2558607, HAS_INGREDIENT, 282446)
+(356772, HAS_PRODUCT, 2558607)
+(1873984, HAS_PRODUCT, 1873989)
+(1873989, HAS_INGREDIENT, 1873916)
+(1873978, FORM_OF, 1873916)
+(ddi_4bf1cf7bfc2788a9, HAS_PARTICIPANT, 282446)
+(ddi_4bf1cf7bfc2788a9, HAS_PARTICIPANT, 1873916)
+
+Interactions:
+(histrelin, posaconazole, Moderate, DDInter 2.0, Categories: Interaction involving antineoplastic and immunomodulating agents drugs)
+(posaconazole, ribociclib, Major, DDInter 2.0, Categories: Interaction involving antineoplastic and immunomodulating agents drugs)
+
+Pairwise Retrieval Status:
+(histrelin, posaconazole, DDI_FOUND)
+(Supprelin, Kisqali, NO_DDI_FOUND_IN_RETRIEVAL)
+(posaconazole, ribociclib, DDI_FOUND)","There are clinically significant interactions between histrelin acetate and posaconazole (Moderate severity), as well as between posaconazole and ribociclib (Major severity). No documented interaction was found between Supprelin and Kisqali.",1,histrelina acetate + posaconazole (Moderate); posaconazole + ribociclib (Major),,,
+AUDIT_004,"Is there any clinically significant interaction within the combination of Viceton, ""1 ML ferric derisomaltose 100 MG/ML Injection [Monoferric]"", and ferrous gluconate?","Question:
+Is there any clinically significant interaction within the combination of Viceton, ""1 ML ferric derisomaltose 100 MG/ML Injection [Monoferric]"", and ferrous gluconate?
+
+Nodes:
+(1232972, Brand, Viceton)
+(2274403, Product, 1 ML ferric derisomaltose 100 MG/ML Injection [Monoferric])
+(24942, Ingredient, ferrous gluconate)
+(1232977, Product, chloramphenicol 1000 MG Oral Tablet [Viceton])
+(2348, Ingredient, chloramphenicol)
+(ddi_04e98467cbfe409b, DDI, Moderate)
+(2274394, Ingredient, ferric derisomaltose)
+(ddi_59e22e05c8d034e7, DDI, Moderate)
+(ddi_ed01013032868ba6, DDI, Moderate)
+
+Edges:
+(1232972, HAS_PRODUCT, 1232977)
+(1232977, HAS_INGREDIENT, 2348)
+(ddi_04e98467cbfe409b, HAS_PARTICIPANT, 2348)
+(ddi_04e98467cbfe409b, HAS_PARTICIPANT, 2274394)
+(2274403, HAS_INGREDIENT, 2274394)
+(ddi_59e22e05c8d034e7, HAS_PARTICIPANT, 2348)
+(ddi_59e22e05c8d034e7, HAS_PARTICIPANT, 24942)
+(ddi_ed01013032868ba6, HAS_PARTICIPANT, 2274394)
+(ddi_ed01013032868ba6, HAS_PARTICIPANT, 24942)
+
+Interactions:
+(chloramphenicol, ferric derisomaltose, Moderate, DDInter 2.0, Categories: Interaction involving dermatologicals drugs)
+(chloramphenicol, ferrous gluconate, Moderate, DDInter 2.0, Categories: Interaction involving blood and blood forming organs drugs; Interaction involving dermatologicals drugs)
+(ferric derisomaltose, ferrous gluconate, Moderate, DDInter 2.0, Categories: Interaction involving blood and blood forming organs drugs)
+
+Pairwise Retrieval Status:
+(chloramphenicol, ferric derisomaltose, DDI_FOUND)
+(chloramphenicol, ferrous gluconate, DDI_FOUND)
+(ferric derisomaltose, ferrous gluconate, DDI_FOUND)",There is a documented moderate interaction between ferric derisomaltose and ferrous gluconate. No direct interaction was found involving Viceton in the provided evidence.,1,ferric derisomaltose + ferrous gluconate (Moderate),,,
+AUDIT_005,"Review the potential drug-drug interaction profile for a patient taking amiodarone, disulfiram, and naxitamab simultaneously.","Question:
+Review the potential drug-drug interaction profile for a patient taking amiodarone, disulfiram, and naxitamab simultaneously.
+
+Nodes:
+(703, Ingredient, amiodarone)
+(3554, Ingredient, disulfiram)
+(2474039, Ingredient, naxitamab)
+(ddi_de63e0bc4191283b, DDI, Moderate)
+(203114, PreciseIngredient, amiodarone hydrochloride)
+(2474235, PreciseIngredient, naxitamab-gqgk)
+(ddi_85527f6df621aea6, DDI, Moderate)
+
+Edges:
+(ddi_de63e0bc4191283b, HAS_PARTICIPANT, 703)
+(ddi_de63e0bc4191283b, HAS_PARTICIPANT, 3554)
+(203114, FORM_OF, 703)
+(2474235, FORM_OF, 2474039)
+(ddi_85527f6df621aea6, HAS_PARTICIPANT, 3554)
+(ddi_85527f6df621aea6, HAS_PARTICIPANT, 2474039)
+
+Interactions:
+(amiodarone, disulfiram, Moderate, DDInter 2.0, Categories: Interaction involving antiparasitic products, insecticides and repellents drugs)
+(disulfiram, naxitamab, Moderate, DDInter 2.0, Categories: Interaction involving antiparasitic products, insecticides and repellents drugs)
+
+Pairwise Retrieval Status:
+(amiodarone, disulfiram, DDI_FOUND)
+(amiodarone, naxitamab, NO_DDI_FOUND_IN_RETRIEVAL)
+(disulfiram, naxitamab, DDI_FOUND)","There are documented moderate interactions between amiodarone and disulfiram, as well as between disulfiram and naxitamab. No interaction was found between amiodarone and naxitamab.",1,amiodarone + disulfiram (Moderate); disulfiram + naxitamab (Moderate),,,
+AUDIT_006,"A patient is concurrently prescribed ambenonium, Pamine, and Probanthine. Are there any known drug-drug interactions between these medications?","[Document 1 | ID: doc_ecd048c57d8abed8 | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Methscopolamine (precise forms: methscopolamine bromide, methscopolamine nitrate).
+Drug B: Propantheline (precise forms: propantheline bromide).
+Reported interaction categories and severity levels:
+- Interaction involving alimentary tract and metabolism drugs: Moderate.
+Source: DDInter (ddinter_downloads_code_A.csv).
+
+---
+Ingredient: methscopolamine
+Used in products: methscopolamine bromide 2.5 MG Oral Tablet [Pamine], methscopolamine bromide 5 MG Oral Tablet [Pamine]
+Used in brands: Pamine
+---
+
+---
+Ingredient: propantheline
+Used in products: propantheline 15 MG Oral Tablet [Probanthine]
+Used in brands: Probanthine
+---
+
+[Document 2 | ID: doc_51dc14cc3f6937bb | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Propantheline (precise forms: propantheline bromide).
+Drug B: Ambenonium (precise forms: ambenonium chloride).
+Reported interaction categories and severity levels:
+- Interaction involving alimentary tract and metabolism drugs: Moderate.
+Source: DDInter (ddinter_downloads_code_A.csv).
+
+---
+Ingredient: propantheline
+Used in products: propantheline 15 MG Oral Tablet [Probanthine]
+Used in brands: Probanthine
+---
+
+[Document 3 | ID: doc_081e956a04684863 | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Methscopolamine (precise forms: methscopolamine bromide, methscopolamine nitrate).
+Drug B: Ambenonium (precise forms: ambenonium chloride).
+Reported interaction categories and severity levels:
+- Interaction involving alimentary tract and metabolism drugs: Moderate.
+Source: DDInter (ddinter_downloads_code_A.csv).
+
+---
+Ingredient: methscopolamine
+Used in products: methscopolamine bromide 2.5 MG Oral Tablet [Pamine], methscopolamine bromide 5 MG Oral Tablet [Pamine]
+Used in brands: Pamine
+---
+
+[Document 4 | ID: doc_6c29a360e66ffa86 | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Ambenonium (precise forms: ambenonium chloride).
+Drug B: Fludrocortisone (precise forms: fludrocortisone acetate).
+Reported interaction categories and severity levels:
+- Interaction involving systemic hormonal preparations, excluding sex hormones and insulins drugs: Moderate.
+Source: DDInter (ddinter_downloads_code_H.csv).
+
+[Document 5 | ID: doc_96f6dcccaf4a8686 | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Propantheline (precise forms: propantheline bromide).
+Drug B: Amantadine (precise forms: amantadine hydrochloride, amantadine sulfate).
+Reported interaction categories and severity levels:
+- Interaction involving alimentary tract and metabolism drugs: Moderate.
+Source: DDInter (ddinter_downloads_code_A.csv).
+
+---
+Ingredient: propantheline
+Used in products: propantheline 15 MG Oral Tablet [Probanthine]
+Used in brands: Probanthine
+---
+
+---
+Ingredient: amantadine
+Used in products: 24 HR amantadine 129 MG Extended Release Oral Tablet [Osmolex], 24 HR amantadine 137 MG Extended Release Oral Capsule [Gocovri], 24 HR amantadine 193 MG Extended Release Oral Tablet [Osmolex], 24 HR amantadine 258 MG Extended Release Oral Tablet [Osmolex], 24 HR amantadine 68.5 MG Extended Release Oral Capsule [Gocovri]
+Used in brands: Gocovri, Osmolex
+---
+
+[Document 6 | ID: doc_ba0eb9de62501ecc | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Tetracosactide (resolved as cosyntropin; precise forms: cosyntropin hexahydrate).
+Drug B: Ambenonium (precise forms: ambenonium chloride).
+Reported interaction categories and severity levels:
+- Interaction involving systemic hormonal preparations, excluding sex hormones and insulins drugs: Moderate.
+Source: DDInter (ddinter_downloads_code_H.csv).","There are known moderate interactions between ambenonium and both Pamine (methscopolamine) and Probanthine (propantheline), categorized under alimentary tract and metabolism drugs.",1,ambenonium + propantheline (Moderate); ambenonium + methscopolamine (Moderate),,,
+AUDIT_007,"Can natalizumab-sztn and streptozocin be safely administered together, and are there any known drug-drug interactions?","[Document 1 | ID: doc_a8bcdd65885f01a6 | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Natalizumab (precise forms: natalizumab-sztn).
+Drug B: Streptozocin.
+Reported interaction categories and severity levels:
+- Interaction involving antineoplastic and immunomodulating agents drugs: Major.
+Source: DDInter (ddinter_downloads_code_L.csv).
+
+---
+Ingredient: natalizumab
+Used in products: 15 ML natalizumab 20 MG/ML Injection [Tysabri], 15 ML natalizumab-sztn 20 MG/ML Injection [Tyruko]
+Used in brands: Tyruko, Tysabri
+---
+
+---
+Ingredient: streptozocin
+Used in products: streptozocin 1000 MG Injection [Zanosar]
+Used in brands: Zanosar
+---
+
+[Document 2 | ID: doc_cbd0d782a8514830 | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Natalizumab (precise forms: natalizumab-sztn).
+Drug B: Tetracosactide (resolved as cosyntropin; precise forms: cosyntropin hexahydrate).
+Reported interaction categories and severity levels:
+- Interaction involving antineoplastic and immunomodulating agents drugs: Major.
+- Interaction involving systemic hormonal preparations, excluding sex hormones and insulins drugs: Major.
+Source: DDInter (ddinter_downloads_code_H.csv; ddinter_downloads_code_L.csv).
+
+---
+Ingredient: natalizumab
+Used in products: 15 ML natalizumab 20 MG/ML Injection [Tysabri], 15 ML natalizumab-sztn 20 MG/ML Injection [Tyruko]
+Used in brands: Tyruko, Tysabri
+---
+
+[Document 3 | ID: doc_abc5e149a3be6b01 | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Natalizumab (precise forms: natalizumab-sztn).
+Drug B: Inotuzumab ozogamicin.
+Reported interaction categories and severity levels:
+- Interaction involving antineoplastic and immunomodulating agents drugs: Major.
+Source: DDInter (ddinter_downloads_code_L.csv).
+
+---
+Ingredient: natalizumab
+Used in products: 15 ML natalizumab 20 MG/ML Injection [Tysabri], 15 ML natalizumab-sztn 20 MG/ML Injection [Tyruko]
+Used in brands: Tyruko, Tysabri
+---
+
+---
+Ingredient: inotuzumab ozogamicin
+Used in products: inotuzumab ozogamicin 0.9 MG Injection [Besponsa]
+Used in brands: Besponsa
+---","There is a documented major drug-drug interaction between natalizumab-sztn and streptozocin, indicating that they may not be safely administered together.",1,natalizumab-sztn + streptozocin (Major),,,
+AUDIT_008,A patient is currently taking Klonopin. What are the potential drug interaction risks if Gelnique is co-prescribed?,"[Document 1 | ID: doc_aecdca07e897ea89 | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Clonazepam.
+Drug B: Glyburide (precise forms: glyburide, micronized; aliases: glibenclamide).
+Reported interaction categories and severity levels:
+- Interaction involving alimentary tract and metabolism drugs: Unknown.
+Source: DDInter (ddinter_downloads_code_A.csv).
+
+---
+Ingredient: clonazepam
+Used in products: clonazepam 0.5 MG Oral Tablet [Klonopin], clonazepam 1 MG Oral Tablet [Klonopin], clonazepam 2 MG Oral Tablet [Klonopin]
+Used in brands: Klonopin
+---
+
+---
+Ingredient: glyburide
+Used in products: glyburide 1.5 MG Oral Tablet [Glynase], glyburide 3 MG Oral Tablet [Glynase], glyburide 6 MG Oral Tablet [Glynase]
+Used in brands: Glynase
+---
+
+[Document 2 | ID: doc_f4ead7195ed6db72 | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Clonazepam.
+Drug B: Glipizide.
+Reported interaction categories and severity levels:
+- Interaction involving alimentary tract and metabolism drugs: Unknown.
+Source: DDInter (ddinter_downloads_code_A.csv).
+
+---
+Ingredient: clonazepam
+Used in products: clonazepam 0.5 MG Oral Tablet [Klonopin], clonazepam 1 MG Oral Tablet [Klonopin], clonazepam 2 MG Oral Tablet [Klonopin]
+Used in brands: Klonopin
+---
+
+---
+Ingredient: glipizide
+Used in products: 24 HR glipizide 10 MG Extended Release Oral Tablet [Glucotrol], 24 HR glipizide 2.5 MG Extended Release Oral Tablet [Glucotrol], 24 HR glipizide 5 MG Extended Release Oral Tablet [Glucotrol], glipizide 5 MG Oral Tablet [Glucotrol]
+Used in brands: Glucotrol
+---
+
+[Document 3 | ID: doc_11fafe67cee7abac | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Nateglinide.
+Drug B: Clonazepam.
+Reported interaction categories and severity levels:
+- Interaction involving alimentary tract and metabolism drugs: Unknown.
+Source: DDInter (ddinter_downloads_code_A.csv).
+
+---
+Ingredient: clonazepam
+Used in products: clonazepam 0.5 MG Oral Tablet [Klonopin], clonazepam 1 MG Oral Tablet [Klonopin], clonazepam 2 MG Oral Tablet [Klonopin]
+Used in brands: Klonopin
+---",No documented interaction was found in the provided evidence between Klonopin and Gelnique.,0,,,,
+AUDIT_009,"Review the potential drug-drug interaction profile for a patient taking flecainide, olanzapine, and triptorelin simultaneously.","[Document 1 | ID: doc_c99f7dfd27cb9486 | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Triptorelin (precise forms: trelstar pamoate, triptorelin acetate, triptorelin pamoate).
+Drug B: Flecainide (precise forms: flecainide acetate).
+Reported interaction categories and severity levels:
+- Interaction involving antineoplastic and immunomodulating agents drugs: Moderate.
+Source: DDInter (ddinter_downloads_code_L.csv).
+
+---
+Ingredient: triptorelin
+Used in products: triptorelin 11.25 MG Injection [Trelstar], triptorelin 22.5 MG Injection [Trelstar], triptorelin 22.5 MG Injection [Triptodur], triptorelin 3.75 MG Injection [Trelstar]
+Used in brands: Trelstar, Triptodur
+---
+
+[Document 2 | ID: doc_aae2458591ca7d3e | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Olanzapine (precise forms: olanzapine pamoate, olanzapine pamoate monohydrate).
+Drug B: Triptorelin (precise forms: trelstar pamoate, triptorelin acetate, triptorelin pamoate).
+Reported interaction categories and severity levels:
+- Interaction involving antineoplastic and immunomodulating agents drugs: Moderate.
+Source: DDInter (ddinter_downloads_code_L.csv).
+
+---
+Ingredient: olanzapine
+Used in products: fluoxetine 25 MG / olanzapine 3 MG Oral Capsule [Symbyax], fluoxetine 25 MG / olanzapine 6 MG Oral Capsule [Symbyax], olanzapine 10 MG / samidorphan 10 MG Oral Tablet [Lybalvi], olanzapine 10 MG Disintegrating Oral Tablet [Zyprexa], olanzapine 10 MG Injection [Zyprexa], olanzapine 10 MG Oral Tablet [Zyprexa], olanzapine 15 MG / samidorphan 10 MG Oral Tablet [Lybalvi], olanzapine 15 MG Disintegrating Oral Tablet [Zyprexa], olanzapine 15 MG Oral Tablet [Zyprexa], olanzapine 2.5 MG Oral Tablet [Zyprexa]
+Used in brands: Lybalvi, Symbyax, Zyprexa
+---
+
+---
+Ingredient: triptorelin
+Used in products: triptorelin 11.25 MG Injection [Trelstar], triptorelin 22.5 MG Injection [Trelstar], triptorelin 22.5 MG Injection [Triptodur], triptorelin 3.75 MG Injection [Trelstar]
+Used in brands: Trelstar, Triptodur
+---
+
+[Document 3 | ID: doc_98d920e2cce130cb | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Triptorelin (precise forms: trelstar pamoate, triptorelin acetate, triptorelin pamoate).
+Drug B: Fluoxetine (precise forms: fluoxetine hydrochloride).
+Reported interaction categories and severity levels:
+- Interaction involving antineoplastic and immunomodulating agents drugs: Moderate.
+Source: DDInter (ddinter_downloads_code_L.csv).
+
+---
+Ingredient: triptorelin
+Used in products: triptorelin 11.25 MG Injection [Trelstar], triptorelin 22.5 MG Injection [Trelstar], triptorelin 22.5 MG Injection [Triptodur], triptorelin 3.75 MG Injection [Trelstar]
+Used in brands: Trelstar, Triptodur
+---
+
+---
+Ingredient: fluoxetine
+Used in products: fluoxetine 10 MG Oral Capsule [Prozac], fluoxetine 20 MG Oral Capsule [Prozac], fluoxetine 25 MG / olanzapine 3 MG Oral Capsule [Symbyax], fluoxetine 25 MG / olanzapine 6 MG Oral Capsule [Symbyax], fluoxetine 40 MG Oral Capsule [Prozac], fluoxetine hydrochloride 16 MG Chewable Tablet [RECONCILE], fluoxetine hydrochloride 32 MG Chewable Tablet [RECONCILE], fluoxetine hydrochloride 64 MG Chewable Tablet [RECONCILE], fluoxetine hydrochloride 8 MG Chewable Tablet [RECONCILE]
+Used in brands: Prozac, RECONCILE, Symbyax
+---","There are documented moderate interactions between triptorelin and both flecainide and olanzapine, categorized under antineoplastic and immunomodulating agents. No interaction between flecainide and olanzapine was found in the provided evidence.",1,triptorelin + flecainide (Moderate); triptorelin + olanzapine (Moderate),,,
+AUDIT_010,Assess potential drug-drug interactions between Corlanor and Votrient in concurrent therapy.,"[Document 1 | ID: doc_1d2908e86a2e90bd | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Pazopanib (precise forms: pazopanib hydrochloride).
+Drug B: Ivabradine (precise forms: ivabradine hydrochloride).
+Reported interaction categories and severity levels:
+- Interaction involving antineoplastic and immunomodulating agents drugs: Major.
+Source: DDInter (ddinter_downloads_code_L.csv).
+
+---
+Ingredient: pazopanib
+Used in products: pazopanib 200 MG Oral Tablet [Votrient]
+Used in brands: Votrient
+---
+
+---
+Ingredient: ivabradine
+Used in products: ivabradine 1 MG/ML Oral Solution [Corlanor], ivabradine 5 MG Oral Tablet [Corlanor], ivabradine 7.5 MG Oral Tablet [Corlanor]
+Used in brands: Corlanor
+---
+
+[Document 2 | ID: doc_cb223f374f9961a5 | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Aminoglutethimide.
+Drug B: Ivabradine (precise forms: ivabradine hydrochloride).
+Reported interaction categories and severity levels:
+- Interaction involving antineoplastic and immunomodulating agents drugs: Moderate.
+Source: DDInter (ddinter_downloads_code_L.csv).
+
+---
+Ingredient: ivabradine
+Used in products: ivabradine 1 MG/ML Oral Solution [Corlanor], ivabradine 5 MG Oral Tablet [Corlanor], ivabradine 7.5 MG Oral Tablet [Corlanor]
+Used in brands: Corlanor
+---
+
+[Document 3 | ID: doc_9acdd5a39277722f | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Troglitazone.
+Drug B: Ivabradine (precise forms: ivabradine hydrochloride).
+Reported interaction categories and severity levels:
+- Interaction involving alimentary tract and metabolism drugs: Moderate.
+Source: DDInter (ddinter_downloads_code_A.csv).
+
+---
+Ingredient: ivabradine
+Used in products: ivabradine 1 MG/ML Oral Solution [Corlanor], ivabradine 5 MG Oral Tablet [Corlanor], ivabradine 7.5 MG Oral Tablet [Corlanor]
+Used in brands: Corlanor
+---",There is a documented major interaction between pazopanib (Votrient) and ivabradine (Corlanor) classified under antineoplastic and immunomodulating agents.,1,pazopanib + ivabradine (Major),,,
+AUDIT_011,A patient is currently taking Ifex. What are the potential drug interaction risks if sparfloxacin is co-prescribed?,"[Document 1 | ID: doc_aa98a16a249be7b2 | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Sparfloxacin.
+Drug B: Ifosfamide.
+Reported interaction categories and severity levels:
+- Interaction involving antineoplastic and immunomodulating agents drugs: Minor.
+Source: DDInter (ddinter_downloads_code_L.csv).
+
+---
+Ingredient: ifosfamide
+Used in products: ifosfamide 1000 MG Injection [Ifex], ifosfamide 3000 MG Injection [Ifex]
+Used in brands: Ifex
+---
+
+[Document 2 | ID: doc_8190f9dfac7a60f6 | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Sparfloxacin.
+Drug B: Ibuprofen (precise forms: ibuprofen lysine, ibuprofen, sodium salt).
+Reported interaction categories and severity levels:
+- Interaction involving respiratory system drugs: Moderate.
+Source: DDInter (ddinter_downloads_code_R.csv).
+
+---
+Ingredient: ibuprofen
+Used in products: 100 ML acetaminophen 10 MG/ML / ibuprofen 3 MG/ML Injection [Combogesic], 2 ML ibuprofen 10 MG/ML Injection [Neoprofen], 200 ML ibuprofen 4 MG/ML Injection [Caldolor], 8 ML ibuprofen 100 MG/ML Injection [Caldolor], acetaminophen 325 MG / ibuprofen 97.5 MG Oral Tablet [Combogesic], diphenhydramine citrate 38 MG / ibuprofen 200 MG Oral Tablet [Motrin PM], famotidine 26.6 MG / ibuprofen 800 MG Oral Tablet [Duexis], hydrocodone bitartrate 10 MG / ibuprofen 200 MG Oral Tablet [Ibudone], hydrocodone bitartrate 2.5 MG / ibuprofen 200 MG Oral Tablet [Reprexain], hydrocodone bitartrate 7.5 MG / ibuprofen 200 MG Oral Tablet [Vicoprofen]
+Used in brands: Addaprin, Advil, Caldolor, Combogesic, Counteract IB, Duexis, Genpril, Ibu, Ibudone, Ibuprohm
+---
+
+[Document 3 | ID: doc_625da10db72981c8 | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Sparfloxacin.
+Drug B: Bisacodyl.
+Reported interaction categories and severity levels:
+- Interaction involving alimentary tract and metabolism drugs: Moderate.
+Source: DDInter (ddinter_downloads_code_A.csv).
+
+---
+Ingredient: bisacodyl
+Used in products: bisacodyl 10 MG Rectal Suppository [Bisac-Evac], bisacodyl 10 MG Rectal Suppository [Dulcolax], bisacodyl 10 MG Rectal Suppository [The Magic Bullet], bisacodyl 5 MG Delayed Release Oral Tablet [Alophen Reformulated Jan 2008], bisacodyl 5 MG Delayed Release Oral Tablet [Bisac-Evac], bisacodyl 5 MG Delayed Release Oral Tablet [Correct (New Formula)], bisacodyl 5 MG Delayed Release Oral Tablet [Correctol laxative Reformulated Feb 2008], bisacodyl 5 MG Delayed Release Oral Tablet [Dulcolax], bisacodyl 5 MG Delayed Release Oral Tablet [Evac-U-Gen Reformulated Jan 2008], bisacodyl 5 MG Delayed Release Oral Tablet [Ex-lax Ultra]
+Used in brands: Alophen Reformulated Jan 2008, Bisac-Evac, Correct (New Formula), Correctol laxative Reformulated Feb 2008, Dulcolax, Evac-U-Gen Reformulated Jan 2008, Ex-lax Ultra, Feen-A-Mint Reformulated Jan 2008, Laxomil, The Magic Bullet
+---
+
+[Document 4 | ID: doc_b6d2bb27706bb550 | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Sparfloxacin.
+Drug B: Flurbiprofen (precise forms: flurbiprofen sodium).
+Reported interaction categories and severity levels:
+- Interaction involving respiratory system drugs: Moderate.
+Source: DDInter (ddinter_downloads_code_R.csv).
+
+---
+Ingredient: flurbiprofen
+Used in products: flurbiprofen 100 MG Oral Tablet [Ansaid], flurbiprofen 100 MG Oral Tablet [Lurbipr], flurbiprofen 100 MG Oral Tablet [Lurbiro], flurbiprofen sodium 0.3 MG/ML Ophthalmic Solution [Ocufen]
+Used in brands: Ansaid, Lurbipr, Lurbiro, Ocufen
+---
+
+[Document 5 | ID: doc_9f152e263567f4a7 | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Sparfloxacin.
+Drug B: Fluconazole.
+Reported interaction categories and severity levels:
+- Interaction involving dermatologicals drugs: Major.
+Source: DDInter (ddinter_downloads_code_D.csv).
+
+---
+Ingredient: fluconazole
+Used in products: fluconazole 10 MG/ML Oral Suspension [Diflucan], fluconazole 100 MG Oral Tablet [Diflucan], fluconazole 150 MG Oral Tablet [Diflucan], fluconazole 200 MG Oral Tablet [Diflucan], fluconazole 40 MG/ML Oral Suspension [Diflucan], fluconazole 50 MG Oral Tablet [Diflucan]
+Used in brands: Diflucan
+---
+
+[Document 6 | ID: doc_48229afc40100da0 | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Sparfloxacin.
+Drug B: Fluorouracil.
+Reported interaction categories and severity levels:
+- Interaction involving antineoplastic and immunomodulating agents drugs: Minor.
+Source: DDInter (ddinter_downloads_code_L.csv).
+
+---
+Ingredient: fluorouracil
+Used in products: 10 ML fluorouracil 25 MG/ML Injection [Favlyxa], fluorouracil 10 MG/ML Topical Cream [Fluoroplex], fluorouracil 25 MG/ML Injectable Solution [Favlyxa], fluorouracil 40 MG/ML Topical Cream [Tolak], fluorouracil 5 MG/ML Topical Cream [Carac], fluorouracil 50 MG/ML Injectable Solution [Adrucil], fluorouracil 50 MG/ML Topical Cream [Efudex]
+Used in brands: Adrucil, Carac, Efudex, Favlyxa, Fluoroplex, Tolak
+---","There is a documented minor interaction between sparfloxacin and ifosfamide, which may pose potential drug interaction risks if co-prescribed.",1,Sparfloxacin + Ifosfamide (Minor),,,
+AUDIT_012,"Review the potential drug-drug interaction profile for a patient taking chromic chloride, olopatadine, and raloxifene simultaneously.","Question:
+Review the potential drug-drug interaction profile for a patient taking chromic chloride, olopatadine, and raloxifene simultaneously.
+
+Nodes:
+(21009, Ingredient, chromic chloride)
+(135391, Ingredient, olopatadine)
+(72143, Ingredient, raloxifene)
+(236599, PreciseIngredient, olopatadine hydrochloride)
+(166551, PreciseIngredient, raloxifene hydrochloride)
+(ddi_bc2b2e012d213830, DDI, Unknown)
+
+Edges:
+(236599, FORM_OF, 135391)
+(166551, FORM_OF, 72143)
+(ddi_bc2b2e012d213830, HAS_PARTICIPANT, 135391)
+(ddi_bc2b2e012d213830, HAS_PARTICIPANT, 72143)
+
+Interactions:
+(olopatadine, raloxifene, Unknown, DDInter 2.0, Categories: Interaction involving respiratory system drugs)
+
+Pairwise Retrieval Status:
+(chromic chloride, olopatadine, NO_DDI_FOUND_IN_RETRIEVAL)
+(chromic chloride, raloxifene, NO_DDI_FOUND_IN_RETRIEVAL)
+(olopatadine, raloxifene, DDI_FOUND)","There is a documented interaction between olopatadine and raloxifene, classified as unknown severity and involving respiratory system drugs. No documented interactions were found for chromic chloride with either olopatadine or raloxifene.",1,olopatadine + raloxifene (Unknown),,,
+AUDIT_013,"Assess pairwise drug interaction risks among dopamine, ephedrine, and levomefolic acid in a polypharmacy regimen.","[Document 1 | ID: doc_2c3aad94a4b40d0a | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Levodopa (precise forms: foslevodopa).
+Drug B: Ephedrine (precise forms: ephedrine hydrate, ephedrine hydrochloride, ephedrine sulfate, ephedrine tannate).
+Reported interaction categories and severity levels:
+- Interaction involving alimentary tract and metabolism drugs: Moderate.
+- Interaction involving respiratory system drugs: Moderate.
+Source: DDInter (ddinter_downloads_code_A.csv; ddinter_downloads_code_R.csv).
+
+---
+Ingredient: levodopa
+Used in products: 10 ML foscarbidopa 12 MG/ML / foslevodopa 240 MG/ML Injection [Vyalev], 8 HR carbidopa 23.75 MG / levodopa 95 MG Extended Release Oral Capsule [Rytary], 8 HR carbidopa 36.25 MG / levodopa 145 MG Extended Release Oral Capsule [Rytary], 8 HR carbidopa 48.75 MG / levodopa 195 MG Extended Release Oral Capsule [Rytary], 8 HR carbidopa 61.25 MG / levodopa 245 MG Extended Release Oral Capsule [Rytary], carbidopa 10 MG / levodopa 100 MG Oral Tablet [Sinemet], carbidopa 12.5 MG / entacapone 200 MG / levodopa 50 MG Oral Tablet [Stalevo], carbidopa 18.75 MG / entacapone 200 MG / levodopa 75 MG Oral Tablet [Stalevo], carbidopa 25 MG / entacapone 200 MG / levodopa 100 MG Oral Tablet [Stalevo], carbidopa 25 MG / levodopa 100 MG Oral Tablet [Dhivy]
+Used in brands: Crexont, Dhivy, Duopa, Inbrija, Rytary, Sinemet, Stalevo, Vyalev
+---
+
+---
+Ingredient: ephedrine
+Used in products: 1 ML ephedrine sulfate 50 MG/ML Injection [Akovaz], 10 ML ephedrine hydrochloride 4.7 MG/ML Injection [Rezipres], 10 ML ephedrine sulfate 5 MG/ML Injection [Emerphed], 10 ML ephedrine sulfate 5 MG/ML Prefilled Syringe [Emerphed], 5 ML ephedrine sulfate 5 MG/ML Prefilled Syringe [Akovaz], 5 ML ephedrine sulfate 5 MG/ML Prefilled Syringe [Emerphed], ephedrine hydrochloride 12.5 MG / guaifenesin 200 MG Oral Tablet [Primatene with ephedrine & guaifenesin], ephedrine hydrochloride 12.5 MG Oral Tablet [Primatene with ephedrine], ephedrine sulfate 25 MG / guaifenesin 400 MG Oral Tablet [Bronkaid], ephedrine sulfate 25 MG Oral Tablet [Bronkaid Max]
+Used in brands: Akovaz, Bronkaid, Bronkaid Max, Emerphed, Primatene with ephedrine, Primatene with ephedrine & guaifenesin, Rezipres
+---
+
+[Document 2 | ID: doc_77d82fc2b7d4569d | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Levomefolic acid (calcium).
+Drug B: Pancrelipase.
+Reported interaction categories and severity levels:
+- Interaction involving alimentary tract and metabolism drugs: Moderate.
+Source: DDInter (ddinter_downloads_code_A.csv).
+
+[Document 3 | ID: doc_722487f0adb86109 | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Levodopa (precise forms: foslevodopa).
+Drug B: Pseudoephedrine (precise forms: pseudoephedrine hydrochloride, pseudoephedrine polistirex, pseudoephedrine sulfate, pseudoephedrine tannate).
+Reported interaction categories and severity levels:
+- Interaction involving respiratory system drugs: Moderate.
+Source: DDInter (ddinter_downloads_code_R.csv).
+
+---
+Ingredient: levodopa
+Used in products: 10 ML foscarbidopa 12 MG/ML / foslevodopa 240 MG/ML Injection [Vyalev], 8 HR carbidopa 23.75 MG / levodopa 95 MG Extended Release Oral Capsule [Rytary], 8 HR carbidopa 36.25 MG / levodopa 145 MG Extended Release Oral Capsule [Rytary], 8 HR carbidopa 48.75 MG / levodopa 195 MG Extended Release Oral Capsule [Rytary], 8 HR carbidopa 61.25 MG / levodopa 245 MG Extended Release Oral Capsule [Rytary], carbidopa 10 MG / levodopa 100 MG Oral Tablet [Sinemet], carbidopa 12.5 MG / entacapone 200 MG / levodopa 50 MG Oral Tablet [Stalevo], carbidopa 18.75 MG / entacapone 200 MG / levodopa 75 MG Oral Tablet [Stalevo], carbidopa 25 MG / entacapone 200 MG / levodopa 100 MG Oral Tablet [Stalevo], carbidopa 25 MG / levodopa 100 MG Oral Tablet [Dhivy]
+Used in brands: Crexont, Dhivy, Duopa, Inbrija, Rytary, Sinemet, Stalevo, Vyalev
+---
+
+---
+Ingredient: pseudoephedrine
+Used in products: 12 HR cetirizine hydrochloride 5 MG / pseudoephedrine hydrochloride 120 MG Extended Release Oral Tablet [Aller-Tec D], 12 HR cetirizine hydrochloride 5 MG / pseudoephedrine hydrochloride 120 MG Extended Release Oral Tablet [Wal Zyr D], 12 HR cetirizine hydrochloride 5 MG / pseudoephedrine hydrochloride 120 MG Extended Release Oral Tablet [Zyrtec-D], 12 HR desloratadine 2.5 MG / pseudoephedrine sulfate 120 MG Extended Release Oral Tablet [Clarinex-D], 12 HR fexofenadine hydrochloride 60 MG / pseudoephedrine hydrochloride 120 MG Extended Release Oral Tablet [Allegra-D], 12 HR fexofenadine hydrochloride 60 MG / pseudoephedrine hydrochloride 120 MG Extended Release Oral Tablet [Wal-Fex D], 12 HR loratadine 5 MG / pseudoephedrine sulfate 120 MG Extended Release Oral Tablet [Alavert D], 12 HR loratadine 5 MG / pseudoephedrine sulfate 120 MG Extended Release Oral Tablet [Allerclear], 12 HR loratadine 5 MG / pseudoephedrine sulfate 120 MG Extended Release Oral Tablet [Claritin-D], 12 HR loratadine 5 MG / pseudoephedrine sulfate 120 MG Extended Release Oral Tablet [Wal-itin D]
+Used in brands: A-Phedrin, Alavert D, Allegra-D, Aller-Tec D, Allerclear, Ambifed CD, Ambifed-G CD, Aphedrid, Biotussin, Bromfed DM
+---","There are documented moderate interactions between levodopa and both ephedrine and pseudoephedrine, affecting the alimentary tract and metabolism as well as the respiratory system. No interaction was found between levomefolic acid and the other drugs.",1,levodopa + ephedrine (Moderate); levodopa + pseudoephedrine (Moderate),,,
+AUDIT_014,Is there any documented clinical interaction between avatrombopag and bexarotene?,"[Document 1 | ID: doc_1a71da54329dfccf | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Avanafil.
+Drug B: Bexarotene.
+Reported interaction categories and severity levels:
+- Interaction involving antineoplastic and immunomodulating agents drugs: Moderate.
+Source: DDInter (ddinter_downloads_code_L.csv).
+
+---
+Ingredient: avanafil
+Used in products: avanafil 100 MG Oral Tablet [Stendra], avanafil 200 MG Oral Tablet [Stendra], avanafil 50 MG Oral Tablet [Stendra]
+Used in brands: Stendra
+---
+
+---
+Ingredient: bexarotene
+Used in products: bexarotene 0.01 MG/MG Topical Gel [Targretin], bexarotene 75 MG Oral Capsule [Targretin]
+Used in brands: Targretin
+---
+
+[Document 2 | ID: doc_6c44b1822463ba02 | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Avapritinib.
+Drug B: Bexarotene.
+Reported interaction categories and severity levels:
+- Interaction involving antineoplastic and immunomodulating agents drugs: Moderate.
+Source: DDInter (ddinter_downloads_code_L.csv).
+
+---
+Ingredient: avapritinib
+Used in products: avapritinib 100 MG Oral Tablet [Ayvakit], avapritinib 200 MG Oral Tablet [Ayvakit], avapritinib 25 MG Oral Tablet [Ayvakit], avapritinib 300 MG Oral Tablet [Ayvakit], avapritinib 50 MG Oral Tablet [Ayvakit]
+Used in brands: Ayvakit
+---
+
+---
+Ingredient: bexarotene
+Used in products: bexarotene 0.01 MG/MG Topical Gel [Targretin], bexarotene 75 MG Oral Capsule [Targretin]
+Used in brands: Targretin
+---
+
+[Document 3 | ID: doc_c52ddd44b4faecbb | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Avatrombopag (precise forms: avatrombopag maleate).
+Drug B: Interferon alfacon-1.
+Reported interaction categories and severity levels:
+- Interaction involving antineoplastic and immunomodulating agents drugs: Moderate.
+- Interaction involving blood and blood forming organs drugs: Moderate.
+Source: DDInter (ddinter_downloads_code_B.csv; ddinter_downloads_code_L.csv).
+
+---
+Ingredient: avatrombopag
+Used in products: avatrombopag 10 MG Oral Granules [Doptelet], avatrombopag 20 MG Oral Tablet [Doptelet]
+Used in brands: Doptelet
+---",No documented interaction was found in the provided evidence between avatrombopag and bexarotene.,0,,,,
+AUDIT_015,A patient is currently taking formoterol. What are the potential drug interaction risks if norepinephrine is co-prescribed?,"[Document 1 | ID: doc_97a979c6e8b63d44 | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Norepinephrine (precise forms: noradrenaline hydrochloride, norepinephrine bitartrate, norepinephrine, DL-).
+Drug B: Formoterol (precise forms: formoterol fumarate, formoterol fumarate dihydrate).
+Reported interaction categories and severity levels:
+- Interaction involving respiratory system drugs: Moderate.
+Source: DDInter (ddinter_downloads_code_R.csv).
+
+---
+Ingredient: norepinephrine
+Used in products: 4 ML norepinephrine 1 MG/ML Injection [Levophed]
+Used in brands: Levophed
+---
+
+---
+Ingredient: formoterol
+Used in products: 120 ACTUAT beclomethasone dipropionate 0.086 MG/ACTUAT / formoterol fumarate 0.0049 MG/ACTUAT / glycopyrrolate 0.0106 MG/ACTUAT Metered Dose Inhaler [Trimbow], 120 ACTUAT beclomethasone dipropionate 0.172 MG/ACTUAT / formoterol fumarate 0.0049 MG/ACTUAT / glycopyrrolate 0.0106 MG/ACTUAT Metered Dose Inhaler [Trimbow], 120 ACTUAT budesonide 0.08 MG/ACTUAT / formoterol fumarate 0.0045 MG/ACTUAT Metered Dose Inhaler [Breyna], 120 ACTUAT budesonide 0.08 MG/ACTUAT / formoterol fumarate 0.0045 MG/ACTUAT Metered Dose Inhaler [Symbicort], 120 ACTUAT budesonide 0.16 MG/ACTUAT / formoterol fumarate 0.0045 MG/ACTUAT Metered Dose Inhaler [Breyna], 120 ACTUAT budesonide 0.16 MG/ACTUAT / formoterol fumarate 0.0045 MG/ACTUAT Metered Dose Inhaler [Symbicort], 120 ACTUAT budesonide 0.16 MG/ACTUAT / formoterol fumarate 0.0048 MG/ACTUAT / glycopyrrolate 0.009 MG/ACTUAT Metered Dose Inhaler [Breztri], 120 ACTUAT budesonide 0.16 MG/ACTUAT / formoterol fumarate 0.0048 MG/ACTUAT / glycopyrrolate 0.018 MG/ACTUAT Metered Dose Inhaler [Breztri], 120 ACTUAT formoterol fumarate 0.0048 MG/ACTUAT / glycopyrrolate 0.009 MG/ACTUAT Metered Dose Inhaler [Bevespi], 120 ACTUAT formoterol fumarate 0.005 MG/ACTUAT / mometasone furoate 0.05 MG/ACTUAT Metered Dose Inhaler [Dulera]
+Used in brands: Bevespi, Breyna, Breztri, Duaklir, Dulera, Perforomist, Symbicort, Trimbow
+---
+
+[Document 2 | ID: doc_1347650d72688c6d | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Norepinephrine (precise forms: noradrenaline hydrochloride, norepinephrine bitartrate, norepinephrine, DL-).
+Drug B: Olodaterol (precise forms: olodaterol hydrochloride).
+Reported interaction categories and severity levels:
+- Interaction involving respiratory system drugs: Moderate.
+Source: DDInter (ddinter_downloads_code_R.csv).
+
+---
+Ingredient: norepinephrine
+Used in products: 4 ML norepinephrine 1 MG/ML Injection [Levophed]
+Used in brands: Levophed
+---
+
+---
+Ingredient: olodaterol
+Used in products: 10 ACTUAT olodaterol 0.0025 MG/ACTUAT / tiotropium 0.0025 MG/ACTUAT Inhalation Spray [Stiolto], 28 ACTUAT olodaterol 0.0025 MG/ACTUAT / tiotropium 0.0025 MG/ACTUAT Inhalation Spray [Stiolto], 60 ACTUAT olodaterol 0.0025 MG/ACTUAT / tiotropium 0.0025 MG/ACTUAT Inhalation Spray [Stiolto], 60 ACTUAT olodaterol 0.0025 MG/ACTUAT Inhalation Spray [Striverdi]
+Used in brands: Stiolto, Striverdi
+---
+
+[Document 3 | ID: doc_b6c61be613173ba0 | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Norepinephrine (precise forms: noradrenaline hydrochloride, norepinephrine bitartrate, norepinephrine, DL-).
+Drug B: Vilanterol (precise forms: vilanterol trifenatate).
+Reported interaction categories and severity levels:
+- Interaction involving respiratory system drugs: Moderate.
+Source: DDInter (ddinter_downloads_code_R.csv).
+
+---
+Ingredient: norepinephrine
+Used in products: 4 ML norepinephrine 1 MG/ML Injection [Levophed]
+Used in brands: Levophed
+---
+
+---
+Ingredient: vilanterol
+Used in products: 14 ACTUAT fluticasone furoate 0.1 MG/ACTUAT / umeclidinium 0.0625 MG/ACTUAT / vilanterol 0.025 MG/ACTUAT Dry Powder Inhaler [Trelegy], 14 ACTUAT fluticasone furoate 0.1 MG/ACTUAT / vilanterol 0.025 MG/ACTUAT Dry Powder Inhaler [Breo], 14 ACTUAT fluticasone furoate 0.2 MG/ACTUAT / umeclidinium 0.0625 MG/ACTUAT / vilanterol 0.025 MG/ACTUAT Dry Powder Inhaler [Trelegy], 14 ACTUAT fluticasone furoate 0.2 MG/ACTUAT / vilanterol 0.025 MG/ACTUAT Dry Powder Inhaler [Breo], 30 ACTUAT fluticasone furoate 0.05 MG/ACTUAT / vilanterol 0.025 MG/ACTUAT Dry Powder Inhaler [Breo], 30 ACTUAT fluticasone furoate 0.1 MG/ACTUAT / umeclidinium 0.0625 MG/ACTUAT / vilanterol 0.025 MG/ACTUAT Dry Powder Inhaler [Trelegy], 30 ACTUAT fluticasone furoate 0.1 MG/ACTUAT / vilanterol 0.025 MG/ACTUAT Dry Powder Inhaler [Breo], 30 ACTUAT fluticasone furoate 0.2 MG/ACTUAT / umeclidinium 0.0625 MG/ACTUAT / vilanterol 0.025 MG/ACTUAT Dry Powder Inhaler [Trelegy], 30 ACTUAT fluticasone furoate 0.2 MG/ACTUAT / vilanterol 0.025 MG/ACTUAT Dry Powder Inhaler [Breo], 30 ACTUAT umeclidinium 0.0625 MG/ACTUAT / vilanterol 0.025 MG/ACTUAT Dry Powder Inhaler [Anoro]
+Used in brands: Anoro, Breo, Trelegy
+---
+
+[Document 4 | ID: doc_de1b66412135b922 | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Norepinephrine (precise forms: noradrenaline hydrochloride, norepinephrine bitartrate, norepinephrine, DL-).
+Drug B: Isoprenaline.
+Reported interaction categories and severity levels:
+- Interaction involving respiratory system drugs: Moderate.
+Source: DDInter (ddinter_downloads_code_R.csv).
+
+---
+Ingredient: norepinephrine
+Used in products: 4 ML norepinephrine 1 MG/ML Injection [Levophed]
+Used in brands: Levophed
+---
+
+[Document 5 | ID: doc_95b07899dca414ce | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Norepinephrine (precise forms: noradrenaline hydrochloride, norepinephrine bitartrate, norepinephrine, DL-).
+Drug B: Salmeterol (precise forms: salmeterol xinafoate).
+Reported interaction categories and severity levels:
+- Interaction involving respiratory system drugs: Moderate.
+Source: DDInter (ddinter_downloads_code_R.csv).
+
+---
+Ingredient: norepinephrine
+Used in products: 4 ML norepinephrine 1 MG/ML Injection [Levophed]
+Used in brands: Levophed
+---
+
+---
+Ingredient: salmeterol
+Used in products: 120 ACTUAT fluticasone propionate 0.045 MG/ACTUAT / salmeterol 0.021 MG/ACTUAT Metered Dose Inhaler [Advair], 120 ACTUAT fluticasone propionate 0.115 MG/ACTUAT / salmeterol 0.021 MG/ACTUAT Metered Dose Inhaler [Advair], 120 ACTUAT fluticasone propionate 0.23 MG/ACTUAT / salmeterol 0.021 MG/ACTUAT Metered Dose Inhaler [Advair], 14 ACTUAT fluticasone propionate 0.1 MG/ACTUAT / salmeterol 0.05 MG/ACTUAT Dry Powder Inhaler [Advair], 14 ACTUAT fluticasone propionate 0.25 MG/ACTUAT / salmeterol 0.05 MG/ACTUAT Dry Powder Inhaler [Advair], 14 ACTUAT fluticasone propionate 0.5 MG/ACTUAT / salmeterol 0.05 MG/ACTUAT Dry Powder Inhaler [Advair], 60 ACTUAT fluticasone propionate 0.045 MG/ACTUAT / salmeterol 0.021 MG/ACTUAT Metered Dose Inhaler [Advair], 60 ACTUAT fluticasone propionate 0.055 MG/ACTUAT / salmeterol 0.014 MG/ACTUAT Dry Powder Inhaler [AirDuo], 60 ACTUAT fluticasone propionate 0.1 MG/ACTUAT / salmeterol 0.05 MG/ACTUAT Dry Powder Inhaler [Advair], 60 ACTUAT fluticasone propionate 0.1 MG/ACTUAT / salmeterol 0.05 MG/ACTUAT Dry Powder Inhaler [Wixela]
+Used in brands: Advair, AirDuo, Serevent, Wixela
+---
+
+[Document 6 | ID: doc_eec72399e3e50014 | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Norepinephrine (precise forms: noradrenaline hydrochloride, norepinephrine bitartrate, norepinephrine, DL-).
+Drug B: Salbutamol (resolved as albuterol; precise forms: albuterol sulfate).
+Reported interaction categories and severity levels:
+- Interaction involving respiratory system drugs: Moderate.
+Source: DDInter (ddinter_downloads_code_R.csv).
+
+---
+Ingredient: norepinephrine
+Used in products: 4 ML norepinephrine 1 MG/ML Injection [Levophed]
+Used in brands: Levophed
+---
+
+---
+Ingredient: albuterol
+Used in products: 120 ACTUAT albuterol 0.09 MG/ACTUAT / budesonide 0.08 MG/ACTUAT Metered Dose Inhaler [Airsupra], 120 ACTUAT albuterol 0.1 MG/ACTUAT / ipratropium bromide 0.02 MG/ACTUAT Inhalation Spray [Combivent], 200 ACTUAT albuterol 0.09 MG/ACTUAT Dry Powder Inhaler [ProAir], 28 ACTUAT albuterol 0.09 MG/ACTUAT / budesonide 0.08 MG/ACTUAT Metered Dose Inhaler [Airsupra], NDA020503 200 ACTUAT albuterol 0.09 MG/ACTUAT Metered Dose Inhaler [Proventil], NDA020983 200 ACTUAT albuterol 0.09 MG/ACTUAT Metered Dose Inhaler [Ventolin], NDA020983 60 ACTUAT albuterol 0.09 MG/ACTUAT Metered Dose Inhaler [Ventolin], NDA021457 200 ACTUAT albuterol 0.09 MG/ACTUAT Metered Dose Inhaler [ProAir], Sensor 200 ACTUAT albuterol 0.09 MG/ACTUAT Dry Powder Inhaler [ProAir]
+Used in brands: Airsupra, Combivent, ProAir, Proventil, Ventolin
+---","There is a documented moderate interaction between norepinephrine and formoterol, which may pose potential drug interaction risks if co-prescribed.",1,norepinephrine + formoterol (Moderate),,,
+AUDIT_016,Are there known interaction concerns or adverse combinations when using bortezomib with sertraline?,"[Document 1 | ID: doc_797e25349729042c | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Sertraline (precise forms: sertraline hydrochloride).
+Drug B: Bortezomib.
+Reported interaction categories and severity levels:
+- Interaction involving antineoplastic and immunomodulating agents drugs: Unknown.
+Source: DDInter (ddinter_downloads_code_L.csv).
+
+---
+Ingredient: sertraline
+Used in products: sertraline 100 MG Oral Tablet [Zoloft], sertraline 20 MG/ML Oral Solution [Zoloft], sertraline 25 MG Oral Tablet [Zoloft], sertraline 50 MG Oral Tablet [Zoloft]
+Used in brands: Zoloft
+---
+
+---
+Ingredient: bortezomib
+Used in products: 1.4 ML bortezomib 2.5 MG/ML Injection [Boruzu], bortezomib 3.5 MG Injection [Velcade]
+Used in brands: Boruzu, Velcade
+---
+
+[Document 2 | ID: doc_2dbaaca67b6c8a3c | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Polyethylene glycol (3350 with electrolytes).
+Drug B: Sertraline (precise forms: sertraline hydrochloride).
+Reported interaction categories and severity levels:
+- Interaction involving alimentary tract and metabolism drugs: Moderate.
+Source: DDInter (ddinter_downloads_code_A.csv).
+
+---
+Ingredient: sertraline
+Used in products: sertraline 100 MG Oral Tablet [Zoloft], sertraline 20 MG/ML Oral Solution [Zoloft], sertraline 25 MG Oral Tablet [Zoloft], sertraline 50 MG Oral Tablet [Zoloft]
+Used in brands: Zoloft
+---
+
+[Document 3 | ID: doc_593b08723221a1a0 | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Oxaliplatin.
+Drug B: Sertraline (precise forms: sertraline hydrochloride).
+Reported interaction categories and severity levels:
+- Interaction involving antineoplastic and immunomodulating agents drugs: Moderate.
+Source: DDInter (ddinter_downloads_code_L.csv).
+
+---
+Ingredient: sertraline
+Used in products: sertraline 100 MG Oral Tablet [Zoloft], sertraline 20 MG/ML Oral Solution [Zoloft], sertraline 25 MG Oral Tablet [Zoloft], sertraline 50 MG Oral Tablet [Zoloft]
+Used in brands: Zoloft
+---
+
+[Document 4 | ID: doc_f149d330b48722eb | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Lenalidomide.
+Drug B: Sertraline (precise forms: sertraline hydrochloride).
+Reported interaction categories and severity levels:
+- Interaction involving antineoplastic and immunomodulating agents drugs: Unknown.
+Source: DDInter (ddinter_downloads_code_L.csv).
+
+---
+Ingredient: lenalidomide
+Used in products: lenalidomide 10 MG Oral Capsule [Revlimid], lenalidomide 15 MG Oral Capsule [Revlimid], lenalidomide 2.5 MG Oral Capsule [Revlimid], lenalidomide 20 MG Oral Capsule [Revlimid], lenalidomide 25 MG Oral Capsule [Revlimid], lenalidomide 5 MG Oral Capsule [Revlimid]
+Used in brands: Revlimid
+---
+
+---
+Ingredient: sertraline
+Used in products: sertraline 100 MG Oral Tablet [Zoloft], sertraline 20 MG/ML Oral Solution [Zoloft], sertraline 25 MG Oral Tablet [Zoloft], sertraline 50 MG Oral Tablet [Zoloft]
+Used in brands: Zoloft
+---
+
+[Document 5 | ID: doc_846c156f21bf0f7d | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Sertraline (precise forms: sertraline hydrochloride).
+Drug B: Gadodiamide.
+Reported interaction categories and severity levels:
+- Interaction involving various drugs: Unknown.
+Source: DDInter (ddinter_downloads_code_V.csv).
+
+---
+Ingredient: sertraline
+Used in products: sertraline 100 MG Oral Tablet [Zoloft], sertraline 20 MG/ML Oral Solution [Zoloft], sertraline 25 MG Oral Tablet [Zoloft], sertraline 50 MG Oral Tablet [Zoloft]
+Used in brands: Zoloft
+---
+
+[Document 6 | ID: doc_f435cad146edf7f0 | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Lidocaine (precise forms: lidocaine hydrochloride, lidocaine hydrochloride anhydrous).
+Drug B: Sertraline (precise forms: sertraline hydrochloride).
+Reported interaction categories and severity levels:
+- Interaction involving dermatologicals drugs: Unknown.
+- Interaction involving respiratory system drugs: Unknown.
+Source: DDInter (ddinter_downloads_code_D.csv; ddinter_downloads_code_R.csv).
+
+---
+Ingredient: lidocaine
+Used in products: 1.7 ML epinephrine 0.01 MG/ML / lidocaine hydrochloride 20 MG/ML Cartridge [Flavalta], 1.7 ML epinephrine 0.01 MG/ML / lidocaine hydrochloride 20 MG/ML Cartridge [Lignospan], 1.7 ML epinephrine 0.01 MG/ML / lidocaine hydrochloride 20 MG/ML Cartridge [Xylocaine with Epinephrine], 1.7 ML epinephrine 0.02 MG/ML / lidocaine hydrochloride 20 MG/ML Cartridge [Lignospan], 1.7 ML epinephrine 0.02 MG/ML / lidocaine hydrochloride 20 MG/ML Cartridge [Xylocaine with Epinephrine], 10 ML epinephrine 0.005 MG/ML / lidocaine hydrochloride 10 MG/ML Injection [Xylocaine with Epinephrine], 10 ML epinephrine 0.005 MG/ML / lidocaine hydrochloride 15 MG/ML Injection [Xylocaine with Epinephrine], 10 ML epinephrine 0.005 MG/ML / lidocaine hydrochloride 20 MG/ML Injection [Xylocaine with Epinephrine], 10 ML lidocaine hydrochloride 10 MG/ML Injection [Xylocaine], 10 ML lidocaine hydrochloride 15 MG/ML Injection [Xylocaine]
+Used in brands: Abreva Rapid Pain Relief, Akten, Allercaine, Alocane, Alocane Max Strength, Alocane Plus, Ana-Lex, AneCream, Bactine, Bactine Antibiotic
+---
+
+---
+Ingredient: sertraline
+Used in products: sertraline 100 MG Oral Tablet [Zoloft], sertraline 20 MG/ML Oral Solution [Zoloft], sertraline 25 MG Oral Tablet [Zoloft], sertraline 50 MG Oral Tablet [Zoloft]
+Used in brands: Zoloft
+---","There is a documented interaction between bortezomib and sertraline hydrochloride, categorized as involving antineoplastic and immunomodulating agents, with an unknown severity level.",1,sertraline hydrochloride + bortezomib (Unknown),,,
+AUDIT_017,"What drug-drug interactions should a clinician watch for when administering flecainide, heroin, and metronidazole together?","[Document 1 | ID: doc_5763a74e5c074e7f | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Metronidazole (precise forms: metronidazole benzoate, metronidazole hydrochloride).
+Drug B: Flecainide (precise forms: flecainide acetate).
+Reported interaction categories and severity levels:
+- Interaction involving alimentary tract and metabolism drugs: Minor.
+- Interaction involving antiparasitic products, insecticides and repellents drugs: Minor.
+- Interaction involving dermatologicals drugs: Minor.
+Source: DDInter (ddinter_downloads_code_A.csv; ddinter_downloads_code_D.csv; ddinter_downloads_code_P.csv).
+
+---
+Ingredient: metronidazole
+Used in products: bismuth subcitrate 140 MG / metronidazole 125 MG / tetracycline hydrochloride 125 MG Oral Capsule [Pylera], metronidazole 0.0075 MG/MG Topical Gel [Nydamax], metronidazole 0.0075 MG/MG Topical Gel [Rosadan], metronidazole 0.0075 MG/MG Vaginal Gel [Vandazole], metronidazole 0.01 MG/MG Topical Gel [MetroGel], metronidazole 0.013 MG/MG Vaginal Gel [Nuvessa], metronidazole 10 MG/ML Topical Cream [Noritate], metronidazole 100 MG/ML Oral Suspension [Likmez], metronidazole 375 MG Oral Capsule [Flagyl], metronidazole 7.5 MG/ML Topical Cream [MetroCream]
+Used in brands: Flagyl, Likmez, MetroCream, MetroGel, MetroLotion, Noritate, Nuvessa, Nydamax, Pylera, Rosadan
+---
+
+[Document 2 | ID: doc_ad9723cfec55f7bd | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Metronidazole (precise forms: metronidazole benzoate, metronidazole hydrochloride).
+Drug B: Fentanyl (precise forms: fentanyl citrate, fentanyl hydrochloride).
+Reported interaction categories and severity levels:
+- Interaction involving alimentary tract and metabolism drugs: Unknown.
+- Interaction involving antiparasitic products, insecticides and repellents drugs: Unknown.
+- Interaction involving dermatologicals drugs: Unknown.
+Source: DDInter (ddinter_downloads_code_A.csv; ddinter_downloads_code_D.csv; ddinter_downloads_code_P.csv).
+
+---
+Ingredient: metronidazole
+Used in products: bismuth subcitrate 140 MG / metronidazole 125 MG / tetracycline hydrochloride 125 MG Oral Capsule [Pylera], metronidazole 0.0075 MG/MG Topical Gel [Nydamax], metronidazole 0.0075 MG/MG Topical Gel [Rosadan], metronidazole 0.0075 MG/MG Vaginal Gel [Vandazole], metronidazole 0.01 MG/MG Topical Gel [MetroGel], metronidazole 0.013 MG/MG Vaginal Gel [Nuvessa], metronidazole 10 MG/ML Topical Cream [Noritate], metronidazole 100 MG/ML Oral Suspension [Likmez], metronidazole 375 MG Oral Capsule [Flagyl], metronidazole 7.5 MG/ML Topical Cream [MetroCream]
+Used in brands: Flagyl, Likmez, MetroCream, MetroGel, MetroLotion, Noritate, Nuvessa, Nydamax, Pylera, Rosadan
+---
+
+---
+Ingredient: fentanyl
+Used in products: 80 ACTUAT fentanyl 0.04 MG/ACTUAT Transdermal System [Ionsys], fentanyl 0.1 MG Buccal Tablet [Fentora], fentanyl 0.1 MG Sublingual Tablet [Abstral], fentanyl 0.1 MG/ACTUAT Mucosal Spray [Subsys], fentanyl 0.2 MG Buccal Tablet [Fentora], fentanyl 0.2 MG Oral Lozenge [Actiq], fentanyl 0.2 MG Sublingual Tablet [Abstral], fentanyl 0.2 MG/ACTUAT Mucosal Spray [Subsys], fentanyl 0.3 MG Sublingual Tablet [Abstral], fentanyl 0.4 MG Buccal Tablet [Fentora]
+Used in brands: Abstral, Actiq, Fentora, Ionsys, Subsys
+---
+
+[Document 3 | ID: doc_8257d02d49d70163 | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Flecainide (precise forms: flecainide acetate).
+Drug B: Hydroxyurea.
+Reported interaction categories and severity levels:
+- Interaction involving antineoplastic and immunomodulating agents drugs: Unknown.
+Source: DDInter (ddinter_downloads_code_L.csv).
+
+---
+Ingredient: hydroxyurea
+Used in products: hydroxyurea 100 MG Oral Tablet [Siklos], hydroxyurea 100 MG/ML Oral Solution [Xromi], hydroxyurea 1000 MG Oral Tablet [Siklos], hydroxyurea 200 MG Oral Capsule [Droxia], hydroxyurea 300 MG Oral Capsule [Droxia], hydroxyurea 400 MG Oral Capsule [Droxia], hydroxyurea 500 MG Oral Capsule [Hydrea]
+Used in brands: Droxia, Hydrea, Siklos, Xromi
+---
+
+[Document 4 | ID: doc_61b1067a56ac311e | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Morphine (precise forms: morphine hydrochloride, morphine liposomal, morphine sulfate, morphine sulfate liposomal, morphine tartrate).
+Drug B: Flecainide (precise forms: flecainide acetate).
+Reported interaction categories and severity levels:
+- Interaction involving alimentary tract and metabolism drugs: Unknown.
+Source: DDInter (ddinter_downloads_code_A.csv).
+
+---
+Ingredient: morphine
+Used in products: 10 ML morphine sulfate 0.5 MG/ML Injection [Duramorph], 10 ML morphine sulfate 1 MG/ML Injection [Duramorph], 20 ML morphine sulfate 10 MG/ML Injection [Infumorph], 20 ML morphine sulfate 10 MG/ML Injection [Mitigo], 20 ML morphine sulfate 25 MG/ML Injection [Infumorph], 20 ML morphine sulfate 25 MG/ML Injection [Mitigo], morphine sulfate 100 MG Extended Release Oral Tablet [MS Contin], morphine sulfate 15 MG Extended Release Oral Tablet [MS Contin], morphine sulfate 200 MG Extended Release Oral Tablet [MS Contin], morphine sulfate 30 MG Extended Release Oral Capsule [Kadian]
+Used in brands: Duramorph, Infumorph, Kadian, Mitigo, MS Contin
+---
+
+[Document 5 | ID: doc_9651cdf53fae065d | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Lofexidine (precise forms: lofexidine hydrochloride).
+Drug B: Metronidazole (precise forms: metronidazole benzoate, metronidazole hydrochloride).
+Reported interaction categories and severity levels:
+- Interaction involving alimentary tract and metabolism drugs: Minor.
+- Interaction involving antiparasitic products, insecticides and repellents drugs: Minor.
+- Interaction involving dermatologicals drugs: Minor.
+Source: DDInter (ddinter_downloads_code_A.csv; ddinter_downloads_code_D.csv; ddinter_downloads_code_P.csv).
+
+---
+Ingredient: lofexidine
+Used in products: lofexidine 0.18 MG Oral Tablet [Lucemyra]
+Used in brands: Lucemyra
+---
+
+---
+Ingredient: metronidazole
+Used in products: bismuth subcitrate 140 MG / metronidazole 125 MG / tetracycline hydrochloride 125 MG Oral Capsule [Pylera], metronidazole 0.0075 MG/MG Topical Gel [Nydamax], metronidazole 0.0075 MG/MG Topical Gel [Rosadan], metronidazole 0.0075 MG/MG Vaginal Gel [Vandazole], metronidazole 0.01 MG/MG Topical Gel [MetroGel], metronidazole 0.013 MG/MG Vaginal Gel [Nuvessa], metronidazole 10 MG/ML Topical Cream [Noritate], metronidazole 100 MG/ML Oral Suspension [Likmez], metronidazole 375 MG Oral Capsule [Flagyl], metronidazole 7.5 MG/ML Topical Cream [MetroCream]
+Used in brands: Flagyl, Likmez, MetroCream, MetroGel, MetroLotion, Noritate, Nuvessa, Nydamax, Pylera, Rosadan
+---
+
+[Document 6 | ID: doc_2fc901a2822ae568 | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Flecainide (precise forms: flecainide acetate).
+Drug B: Gemcitabine (precise forms: gemcitabine hydrochloride).
+Reported interaction categories and severity levels:
+- Interaction involving antineoplastic and immunomodulating agents drugs: Unknown.
+Source: DDInter (ddinter_downloads_code_L.csv).
+
+---
+Ingredient: gemcitabine
+Used in products: 120 ML gemcitabine 10 MG/ML Injection [Infugem], 130 ML gemcitabine 10 MG/ML Injection [Infugem], 140 ML gemcitabine 10 MG/ML Injection [Infugem], 150 ML gemcitabine 10 MG/ML Injection [Infugem], 160 ML gemcitabine 10 MG/ML Injection [Infugem], 170 ML gemcitabine 10 MG/ML Injection [Infugem], 180 ML gemcitabine 10 MG/ML Injection [Infugem], 190 ML gemcitabine 10 MG/ML Injection [Infugem], 200 ML gemcitabine 10 MG/ML Injection [Infugem], 220 ML gemcitabine 10 MG/ML Injection [Infugem]
+Used in brands: Avgemsi, Infugem, Inlexzo
+---","There is a documented minor interaction between metronidazole and flecainide, with implications for alimentary tract and metabolism, antiparasitic products, and dermatologicals. No interaction was found for heroin in the provided evidence.",1,metronidazole + flecainide (Minor),,,
+AUDIT_018,"Is there any clinically significant interaction within the combination of Supprelin, Noxafil, and Kisqali?","[Document 1 | ID: doc_b16cb5e4fcfd9800 | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Posaconazole.
+Drug B: Ribociclib (precise forms: ribociclib succinate).
+Reported interaction categories and severity levels:
+- Interaction involving antineoplastic and immunomodulating agents drugs: Major.
+Source: DDInter (ddinter_downloads_code_L.csv).
+
+---
+Ingredient: posaconazole
+Used in products: 16.7 ML posaconazole 18 MG/ML Injection [Noxafil], gentamicin 8.6 MG/ML / mometasone furoate 2.1 MG/ML / posaconazole 2.6 MG/ML Otic Suspension [Mometamax Single], mometasone furoate 1 MG/ML / orbifloxacin 10 MG/ML / posaconazole 1 MG/ML Otic Suspension [Posatex], posaconazole 100 MG Delayed Release Oral Tablet [Noxafil], posaconazole 300 MG Powder for Oral Suspension [Noxafil], posaconazole 40 MG/ML Oral Suspension [Noxafil]
+Used in brands: Mometamax Single, Noxafil, Posatex
+---
+
+---
+Ingredient: ribociclib
+Used in products: ribociclib 200 MG Oral Tablet [Kisqali]
+Used in brands: Kisqali
+---
+
+[Document 2 | ID: doc_0e803b76d077b18f | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Posaconazole.
+Drug B: Histrelin (precise forms: histrelin acetate).
+Reported interaction categories and severity levels:
+- Interaction involving antineoplastic and immunomodulating agents drugs: Moderate.
+Source: DDInter (ddinter_downloads_code_L.csv).
+
+---
+Ingredient: posaconazole
+Used in products: 16.7 ML posaconazole 18 MG/ML Injection [Noxafil], gentamicin 8.6 MG/ML / mometasone furoate 2.1 MG/ML / posaconazole 2.6 MG/ML Otic Suspension [Mometamax Single], mometasone furoate 1 MG/ML / orbifloxacin 10 MG/ML / posaconazole 1 MG/ML Otic Suspension [Posatex], posaconazole 100 MG Delayed Release Oral Tablet [Noxafil], posaconazole 300 MG Powder for Oral Suspension [Noxafil], posaconazole 40 MG/ML Oral Suspension [Noxafil]
+Used in brands: Mometamax Single, Noxafil, Posatex
+---
+
+---
+Ingredient: histrelin
+Used in products: histrelin acetate 0.00271 MG/HR Drug Implant [Supprelin]
+Used in brands: Supprelin
+---
+
+[Document 3 | ID: doc_2583418a9da4d705 | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Picosulfuric acid (form of picosulfurate).
+Drug B: Histrelin (precise forms: histrelin acetate).
+Reported interaction categories and severity levels:
+- Interaction involving alimentary tract and metabolism drugs: Moderate.
+- Interaction involving antineoplastic and immunomodulating agents drugs: Moderate.
+Source: DDInter (ddinter_downloads_code_A.csv; ddinter_downloads_code_L.csv).
+
+---
+Ingredient: histrelin
+Used in products: histrelin acetate 0.00271 MG/HR Drug Implant [Supprelin]
+Used in brands: Supprelin
+---
+
+[Document 4 | ID: doc_a5fed47e3e490a75 | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Bisacodyl.
+Drug B: Histrelin (precise forms: histrelin acetate).
+Reported interaction categories and severity levels:
+- Interaction involving alimentary tract and metabolism drugs: Moderate.
+- Interaction involving antineoplastic and immunomodulating agents drugs: Moderate.
+Source: DDInter (ddinter_downloads_code_A.csv; ddinter_downloads_code_L.csv).
+
+---
+Ingredient: bisacodyl
+Used in products: bisacodyl 10 MG Rectal Suppository [Bisac-Evac], bisacodyl 10 MG Rectal Suppository [Dulcolax], bisacodyl 10 MG Rectal Suppository [The Magic Bullet], bisacodyl 5 MG Delayed Release Oral Tablet [Alophen Reformulated Jan 2008], bisacodyl 5 MG Delayed Release Oral Tablet [Bisac-Evac], bisacodyl 5 MG Delayed Release Oral Tablet [Correct (New Formula)], bisacodyl 5 MG Delayed Release Oral Tablet [Correctol laxative Reformulated Feb 2008], bisacodyl 5 MG Delayed Release Oral Tablet [Dulcolax], bisacodyl 5 MG Delayed Release Oral Tablet [Evac-U-Gen Reformulated Jan 2008], bisacodyl 5 MG Delayed Release Oral Tablet [Ex-lax Ultra]
+Used in brands: Alophen Reformulated Jan 2008, Bisac-Evac, Correct (New Formula), Correctol laxative Reformulated Feb 2008, Dulcolax, Evac-U-Gen Reformulated Jan 2008, Ex-lax Ultra, Feen-A-Mint Reformulated Jan 2008, Laxomil, The Magic Bullet
+---
+
+---
+Ingredient: histrelin
+Used in products: histrelin acetate 0.00271 MG/HR Drug Implant [Supprelin]
+Used in brands: Supprelin
+---
+
+[Document 5 | ID: doc_bf5313bc240b8096 | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Ribociclib (precise forms: ribociclib succinate).
+Drug B: Sulfinpyrazone.
+Reported interaction categories and severity levels:
+- Interaction involving antineoplastic and immunomodulating agents drugs: Moderate.
+Source: DDInter (ddinter_downloads_code_L.csv).
+
+---
+Ingredient: ribociclib
+Used in products: ribociclib 200 MG Oral Tablet [Kisqali]
+Used in brands: Kisqali
+---
+
+[Document 6 | ID: doc_e2f35657e3cc687d | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Ribociclib (precise forms: ribociclib succinate).
+Drug B: Enfortumab vedotin (form of enfortumab).
+Reported interaction categories and severity levels:
+- Interaction involving antineoplastic and immunomodulating agents drugs: Moderate.
+Source: DDInter (ddinter_downloads_code_L.csv).
+
+---
+Ingredient: ribociclib
+Used in products: ribociclib 200 MG Oral Tablet [Kisqali]
+Used in brands: Kisqali
+---","There are clinically significant interactions between Noxafil (posaconazole) and Kisqali (ribociclib), classified as Major, and between Noxafil (posaconazole) and Supprelin (histrelin), classified as Moderate.",1,posaconazole + ribociclib (Major); posaconazole + histrelin (Moderate),,,
+AUDIT_019,"A patient is concurrently prescribed epirubicin, peginterferon alfa-2b, and roflumilast. Are there any known drug-drug interactions between these medications?","[Document 1 | ID: doc_66fca79f2c18b737 | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Roflumilast.
+Drug B: Epirubicin (precise forms: epirubicin hydrochloride).
+Reported interaction categories and severity levels:
+- Interaction involving antineoplastic and immunomodulating agents drugs: Moderate.
+- Interaction involving respiratory system drugs: Moderate.
+Source: DDInter (ddinter_downloads_code_L.csv; ddinter_downloads_code_R.csv).
+
+---
+Ingredient: roflumilast
+Used in products: roflumilast 0.25 MG Oral Tablet [Daliresp], roflumilast 0.5 MG Oral Tablet [Daliresp], roflumilast 0.5 MG/ML Topical Cream [Zoryve], roflumilast 1.5 MG/ML Topical Cream [Zoryve], roflumilast 3 MG/ML Topical Cream [Zoryve], roflumilast 3 MG/ML Topical Foam [Zoryve]
+Used in brands: Daliresp, Zoryve
+---
+
+---
+Ingredient: epirubicin
+Used in products: 100 ML epirubicin hydrochloride 2 MG/ML Injection [Ellence], 25 ML epirubicin hydrochloride 2 MG/ML Injection [Ellence]
+Used in brands: Ellence
+---
+
+[Document 2 | ID: doc_f29b86c248090a9d | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Peginterferon alfa-2b.
+Drug B: Roflumilast.
+Reported interaction categories and severity levels:
+- Interaction involving antineoplastic and immunomodulating agents drugs: Moderate.
+- Interaction involving respiratory system drugs: Moderate.
+Source: DDInter (ddinter_downloads_code_L.csv; ddinter_downloads_code_R.csv).
+
+---
+Ingredient: roflumilast
+Used in products: roflumilast 0.25 MG Oral Tablet [Daliresp], roflumilast 0.5 MG Oral Tablet [Daliresp], roflumilast 0.5 MG/ML Topical Cream [Zoryve], roflumilast 1.5 MG/ML Topical Cream [Zoryve], roflumilast 3 MG/ML Topical Cream [Zoryve], roflumilast 3 MG/ML Topical Foam [Zoryve]
+Used in brands: Daliresp, Zoryve
+---
+
+[Document 3 | ID: doc_54367d6dcb45f7dc | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Peginterferon alfa-2b.
+Drug B: Epirubicin (precise forms: epirubicin hydrochloride).
+Reported interaction categories and severity levels:
+- Interaction involving antineoplastic and immunomodulating agents drugs: Moderate.
+Source: DDInter (ddinter_downloads_code_L.csv).
+
+---
+Ingredient: epirubicin
+Used in products: 100 ML epirubicin hydrochloride 2 MG/ML Injection [Ellence], 25 ML epirubicin hydrochloride 2 MG/ML Injection [Ellence]
+Used in brands: Ellence
+---","There are known drug-drug interactions between epirubicin, peginterferon alfa-2b, and roflumilast. Each pair of these medications has documented moderate interactions involving antineoplastic and immunomodulating agents, as well as respiratory system drugs.",1,roflumilast + epirubicin (Moderate); peginterferon alfa-2b + roflumilast (Moderate); peginterferon alfa-2b + epirubicin (Moderate),,,
+AUDIT_020,"Are there any documented pharmacological interactions among chlorpropamide, fludrocortisone, and sparfloxacin when taken together?","[Document 1 | ID: doc_d6108b3b36576314 | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Sparfloxacin.
+Drug B: Chlorpropamide.
+Reported interaction categories and severity levels:
+- Interaction involving alimentary tract and metabolism drugs: Major.
+Source: DDInter (ddinter_downloads_code_A.csv).
+
+[Document 2 | ID: doc_addb9a1788d0a0fd | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Chlorpropamide.
+Drug B: Fludrocortisone (precise forms: fludrocortisone acetate).
+Reported interaction categories and severity levels:
+- Interaction involving alimentary tract and metabolism drugs: Moderate.
+- Interaction involving systemic hormonal preparations, excluding sex hormones and insulins drugs: Moderate.
+Source: DDInter (ddinter_downloads_code_A.csv; ddinter_downloads_code_H.csv).
+
+[Document 3 | ID: doc_609e563415b3be0f | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Sparfloxacin.
+Drug B: Fludrocortisone (precise forms: fludrocortisone acetate).
+Reported interaction categories and severity levels:
+- Interaction involving systemic hormonal preparations, excluding sex hormones and insulins drugs: Major.
+Source: DDInter (ddinter_downloads_code_H.csv).
+
+[Document 4 | ID: doc_50ad2818d8e0f88e | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Fludrocortisone (precise forms: fludrocortisone acetate).
+Drug B: Grepafloxacin (precise forms: grepafloxacin hydrochloride).
+Reported interaction categories and severity levels:
+- Interaction involving systemic hormonal preparations, excluding sex hormones and insulins drugs: Major.
+Source: DDInter (ddinter_downloads_code_H.csv).
+
+[Document 5 | ID: doc_8709c52e225e3510 | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Sparfloxacin.
+Drug B: Deflazacort.
+Reported interaction categories and severity levels:
+- Interaction involving systemic hormonal preparations, excluding sex hormones and insulins drugs: Major.
+Source: DDInter (ddinter_downloads_code_H.csv).
+
+---
+Ingredient: deflazacort
+Used in products: deflazacort 18 MG Oral Tablet [Emflaza], deflazacort 18 MG Oral Tablet [Jaythari], deflazacort 18 MG Oral Tablet [Kymbee], deflazacort 22.75 MG/ML Oral Suspension [Emflaza], deflazacort 22.75 MG/ML Oral Suspension [Jaythari], deflazacort 22.75 MG/ML Oral Suspension [Kymbee], deflazacort 22.75 MG/ML Oral Suspension [Pyquvi], deflazacort 30 MG Oral Tablet [Emflaza], deflazacort 30 MG Oral Tablet [Jaythari], deflazacort 30 MG Oral Tablet [Kymbee]
+Used in brands: Emflaza, Jaythari, Kymbee, Pyquvi
+---
+
+[Document 6 | ID: doc_643f2485770b86f1 | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Sparfloxacin.
+Drug B: Fludarabine (precise forms: fludarabine phosphate).
+Reported interaction categories and severity levels:
+- Interaction involving antineoplastic and immunomodulating agents drugs: Minor.
+Source: DDInter (ddinter_downloads_code_L.csv).","There are documented interactions among chlorpropamide, fludrocortisone, and sparfloxacin. Chlorpropamide interacts with fludrocortisone with moderate severity, while sparfloxacin interacts with both chlorpropamide and fludrocortisone with major severity.",1,Chlorpropamide + Fludrocortisone (Moderate); Sparfloxacin + Chlorpropamide (Major); Sparfloxacin + Fludrocortisone (Major),,,
+AUDIT_021,"Review the potential drug-drug interaction profile for a patient taking bexarotene, etonogestrel, and rosiglitazone simultaneously.","[Document 1 | ID: doc_fc40777cefd3cd6c | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Bexarotene.
+Drug B: Etonogestrel.
+Reported interaction categories and severity levels:
+- Interaction involving antineoplastic and immunomodulating agents drugs: Major.
+Source: DDInter (ddinter_downloads_code_L.csv).
+
+---
+Ingredient: bexarotene
+Used in products: bexarotene 0.01 MG/MG Topical Gel [Targretin], bexarotene 75 MG Oral Capsule [Targretin]
+Used in brands: Targretin
+---
+
+---
+Ingredient: etonogestrel
+Used in products: 21 DAY ethinyl estradiol 0.000625 MG/HR / etonogestrel 0.005 MG/HR Vaginal System [EluRyng], 21 DAY ethinyl estradiol 0.000625 MG/HR / etonogestrel 0.005 MG/HR Vaginal System [Enilloring], 21 DAY ethinyl estradiol 0.000625 MG/HR / etonogestrel 0.005 MG/HR Vaginal System [Haloette], 21 DAY ethinyl estradiol 0.000625 MG/HR / etonogestrel 0.005 MG/HR Vaginal System [NuvaRing], etonogestrel 68 MG Drug Implant [Nexplanon]
+Used in brands: EluRyng, Enilloring, Haloette, Nexplanon, NuvaRing
+---
+
+[Document 2 | ID: doc_39e74ddb89b4fbf7 | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Rosiglitazone (precise forms: rosiglitazone maleate).
+Drug B: Bexarotene.
+Reported interaction categories and severity levels:
+- Interaction involving alimentary tract and metabolism drugs: Moderate.
+- Interaction involving antineoplastic and immunomodulating agents drugs: Moderate.
+Source: DDInter (ddinter_downloads_code_A.csv; ddinter_downloads_code_L.csv).
+
+---
+Ingredient: bexarotene
+Used in products: bexarotene 0.01 MG/MG Topical Gel [Targretin], bexarotene 75 MG Oral Capsule [Targretin]
+Used in brands: Targretin
+---
+
+[Document 3 | ID: doc_4b4a98d1fcba8f27 | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Rosiglitazone (precise forms: rosiglitazone maleate).
+Drug B: Etonogestrel.
+Reported interaction categories and severity levels:
+- Interaction involving alimentary tract and metabolism drugs: Moderate.
+Source: DDInter (ddinter_downloads_code_A.csv).
+
+---
+Ingredient: etonogestrel
+Used in products: 21 DAY ethinyl estradiol 0.000625 MG/HR / etonogestrel 0.005 MG/HR Vaginal System [EluRyng], 21 DAY ethinyl estradiol 0.000625 MG/HR / etonogestrel 0.005 MG/HR Vaginal System [Enilloring], 21 DAY ethinyl estradiol 0.000625 MG/HR / etonogestrel 0.005 MG/HR Vaginal System [Haloette], 21 DAY ethinyl estradiol 0.000625 MG/HR / etonogestrel 0.005 MG/HR Vaginal System [NuvaRing], etonogestrel 68 MG Drug Implant [Nexplanon]
+Used in brands: EluRyng, Enilloring, Haloette, Nexplanon, NuvaRing
+---
+
+[Document 4 | ID: doc_00aff143d52d486f | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Stiripentol.
+Drug B: Bexarotene.
+Reported interaction categories and severity levels:
+- Interaction involving antineoplastic and immunomodulating agents drugs: Moderate.
+Source: DDInter (ddinter_downloads_code_L.csv).
+
+---
+Ingredient: stiripentol
+Used in products: stiripentol 250 MG Oral Capsule [Diacomit], stiripentol 250 MG Powder for Oral Suspension [Diacomit], stiripentol 500 MG Oral Capsule [Diacomit], stiripentol 500 MG Powder for Oral Suspension [Diacomit]
+Used in brands: Diacomit
+---
+
+---
+Ingredient: bexarotene
+Used in products: bexarotene 0.01 MG/MG Topical Gel [Targretin], bexarotene 75 MG Oral Capsule [Targretin]
+Used in brands: Targretin
+---
+
+[Document 5 | ID: doc_810070e945bf65a8 | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Apixaban.
+Drug B: Bexarotene.
+Reported interaction categories and severity levels:
+- Interaction involving antineoplastic and immunomodulating agents drugs: Moderate.
+- Interaction involving blood and blood forming organs drugs: Moderate.
+Source: DDInter (ddinter_downloads_code_B.csv; ddinter_downloads_code_L.csv).
+
+---
+Ingredient: apixaban
+Used in products: apixaban 0.15 MG Powder for Oral Suspension [Eliquis], apixaban 0.5 MG Tablet for Oral Suspension [Eliquis], apixaban 2.5 MG Oral Tablet [Eliquis], apixaban 5 MG Oral Tablet [Eliquis]
+Used in brands: Eliquis
+---
+
+---
+Ingredient: bexarotene
+Used in products: bexarotene 0.01 MG/MG Topical Gel [Targretin], bexarotene 75 MG Oral Capsule [Targretin]
+Used in brands: Targretin
+---
+
+[Document 6 | ID: doc_f2f2abebd6b93e3d | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Bexarotene.
+Drug B: Colesevelam (precise forms: colesevelam hydrochloride).
+Reported interaction categories and severity levels:
+- Interaction involving antineoplastic and immunomodulating agents drugs: Major.
+Source: DDInter (ddinter_downloads_code_L.csv).
+
+---
+Ingredient: bexarotene
+Used in products: bexarotene 0.01 MG/MG Topical Gel [Targretin], bexarotene 75 MG Oral Capsule [Targretin]
+Used in brands: Targretin
+---
+
+---
+Ingredient: colesevelam
+Used in products: colesevelam hydrochloride 3750 MG Powder for Oral Suspension [Welchol], colesevelam hydrochloride 625 MG Oral Tablet [Welchol]
+Used in brands: Welchol
+---","The combination of bexarotene, etonogestrel, and rosiglitazone presents documented interactions. Bexarotene and etonogestrel have a major interaction, while both rosiglitazone and bexarotene, as well as rosiglitazone and etonogestrel, have moderate interactions.",1,bexarotene + etonogestrel (Major); rosiglitazone + bexarotene (Moderate); rosiglitazone + etonogestrel (Moderate),,,
+AUDIT_022,"Is there any clinically significant interaction within the combination of ondansetron, tafenoquine, and temozolomide?","[Document 1 | ID: doc_56c1fcb2bd1f7ca0 | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Ondansetron (precise forms: ondansetron hydrochloride, ondansetron hydrochloride anhydrous).
+Drug B: Temozolomide.
+Reported interaction categories and severity levels:
+- Interaction involving alimentary tract and metabolism drugs: Unknown.
+- Interaction involving antineoplastic and immunomodulating agents drugs: Unknown.
+Source: DDInter (ddinter_downloads_code_A.csv; ddinter_downloads_code_L.csv).
+
+---
+Ingredient: temozolomide
+Used in products: temozolomide 100 MG Injection [Temodar], temozolomide 100 MG Oral Capsule [Temodar], temozolomide 140 MG Oral Capsule [Temodar], temozolomide 180 MG Oral Capsule [Temodar], temozolomide 20 MG Oral Capsule [Temodar], temozolomide 250 MG Oral Capsule [Temodar], temozolomide 5 MG Oral Capsule [Temodar]
+Used in brands: Temodar
+---
+
+[Document 2 | ID: doc_cf1e7dafaccef4c6 | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Nitrous acid.
+Drug B: Tafenoquine (precise forms: tafenoquine succinate).
+Reported interaction categories and severity levels:
+- Interaction involving antiparasitic products, insecticides and repellents drugs: Major.
+- Interaction involving various drugs: Major.
+Source: DDInter (ddinter_downloads_code_P.csv; ddinter_downloads_code_V.csv).
+
+---
+Ingredient: tafenoquine
+Used in products: tafenoquine 100 MG Oral Tablet [Arakoda], tafenoquine 100 MG Oral Tablet [Kodatef], tafenoquine 150 MG Oral Tablet [Krintafel]
+Used in brands: Arakoda, Kodatef, Krintafel
+---
+
+[Document 3 | ID: doc_62e28fdc41a65b5b | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Proparacaine (ophthalmic).
+Drug B: Tafenoquine (precise forms: tafenoquine succinate).
+Reported interaction categories and severity levels:
+- Interaction involving antiparasitic products, insecticides and repellents drugs: Moderate.
+Source: DDInter (ddinter_downloads_code_P.csv).
+
+---
+Ingredient: tafenoquine
+Used in products: tafenoquine 100 MG Oral Tablet [Arakoda], tafenoquine 100 MG Oral Tablet [Kodatef], tafenoquine 150 MG Oral Tablet [Krintafel]
+Used in brands: Arakoda, Kodatef, Krintafel
+---","There is a documented interaction between ondansetron and temozolomide with an unknown severity. Additionally, tafenoquine interacts with proparacaine with moderate severity, but no direct interaction between tafenoquine and the other drugs was found.",1,ondansetron hydrochloride + temozolomide (Unknown); tafenoquine + proparacaine (Moderate),,,
+AUDIT_023,"Can deflazacort and migalastat be safely administered together, and are there any known drug-drug interactions?","[Document 1 | ID: doc_89a70a2202648498 | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Miglitol.
+Drug B: Deflazacort.
+Reported interaction categories and severity levels:
+- Interaction involving alimentary tract and metabolism drugs: Moderate.
+- Interaction involving systemic hormonal preparations, excluding sex hormones and insulins drugs: Moderate.
+Source: DDInter (ddinter_downloads_code_A.csv; ddinter_downloads_code_H.csv).
+
+---
+Ingredient: deflazacort
+Used in products: deflazacort 18 MG Oral Tablet [Emflaza], deflazacort 18 MG Oral Tablet [Jaythari], deflazacort 18 MG Oral Tablet [Kymbee], deflazacort 22.75 MG/ML Oral Suspension [Emflaza], deflazacort 22.75 MG/ML Oral Suspension [Jaythari], deflazacort 22.75 MG/ML Oral Suspension [Kymbee], deflazacort 22.75 MG/ML Oral Suspension [Pyquvi], deflazacort 30 MG Oral Tablet [Emflaza], deflazacort 30 MG Oral Tablet [Jaythari], deflazacort 30 MG Oral Tablet [Kymbee]
+Used in brands: Emflaza, Jaythari, Kymbee, Pyquvi
+---
+
+[Document 2 | ID: doc_707d6123981e15ee | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Acetylsalicylic acid.
+Drug B: Deflazacort.
+Reported interaction categories and severity levels:
+- Interaction involving alimentary tract and metabolism drugs: Moderate.
+- Interaction involving blood and blood forming organs drugs: Moderate.
+- Interaction involving systemic hormonal preparations, excluding sex hormones and insulins drugs: Moderate.
+Source: DDInter (ddinter_downloads_code_A.csv; ddinter_downloads_code_B.csv; ddinter_downloads_code_H.csv).
+
+---
+Ingredient: deflazacort
+Used in products: deflazacort 18 MG Oral Tablet [Emflaza], deflazacort 18 MG Oral Tablet [Jaythari], deflazacort 18 MG Oral Tablet [Kymbee], deflazacort 22.75 MG/ML Oral Suspension [Emflaza], deflazacort 22.75 MG/ML Oral Suspension [Jaythari], deflazacort 22.75 MG/ML Oral Suspension [Kymbee], deflazacort 22.75 MG/ML Oral Suspension [Pyquvi], deflazacort 30 MG Oral Tablet [Emflaza], deflazacort 30 MG Oral Tablet [Jaythari], deflazacort 30 MG Oral Tablet [Kymbee]
+Used in brands: Emflaza, Jaythari, Kymbee, Pyquvi
+---
+
+[Document 3 | ID: doc_b663762a78bc9da4 | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Migalastat (precise forms: migalastat hydrochloride).
+Drug B: Agalsidase beta.
+Reported interaction categories and severity levels:
+- Interaction involving alimentary tract and metabolism drugs: Moderate.
+Source: DDInter (ddinter_downloads_code_A.csv).
+
+---
+Ingredient: migalastat
+Used in products: migalastat 123 MG Oral Capsule [Galafold]
+Used in brands: Galafold
+---
+
+---
+Ingredient: agalsidase beta
+Used in products: agalsidase beta 35 MG Injection [Fabrazyme], agalsidase beta 5 MG Injection [Fabrazyme]
+Used in brands: Fabrazyme
+---
+
+[Document 4 | ID: doc_3cb3944119ab4ad1 | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Deflazacort.
+Drug B: Ethinylestradiol.
+Reported interaction categories and severity levels:
+- Interaction involving antineoplastic and immunomodulating agents drugs: Moderate.
+- Interaction involving systemic hormonal preparations, excluding sex hormones and insulins drugs: Moderate.
+Source: DDInter (ddinter_downloads_code_H.csv; ddinter_downloads_code_L.csv).
+
+---
+Ingredient: deflazacort
+Used in products: deflazacort 18 MG Oral Tablet [Emflaza], deflazacort 18 MG Oral Tablet [Jaythari], deflazacort 18 MG Oral Tablet [Kymbee], deflazacort 22.75 MG/ML Oral Suspension [Emflaza], deflazacort 22.75 MG/ML Oral Suspension [Jaythari], deflazacort 22.75 MG/ML Oral Suspension [Kymbee], deflazacort 22.75 MG/ML Oral Suspension [Pyquvi], deflazacort 30 MG Oral Tablet [Emflaza], deflazacort 30 MG Oral Tablet [Jaythari], deflazacort 30 MG Oral Tablet [Kymbee]
+Used in brands: Emflaza, Jaythari, Kymbee, Pyquvi
+---
+
+[Document 5 | ID: doc_a2591b42781d42dd | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Deflazacort.
+Drug B: Imatinib (precise forms: imatinib mesylate).
+Reported interaction categories and severity levels:
+- Interaction involving antineoplastic and immunomodulating agents drugs: Major.
+- Interaction involving systemic hormonal preparations, excluding sex hormones and insulins drugs: Major.
+Source: DDInter (ddinter_downloads_code_H.csv; ddinter_downloads_code_L.csv).
+
+---
+Ingredient: deflazacort
+Used in products: deflazacort 18 MG Oral Tablet [Emflaza], deflazacort 18 MG Oral Tablet [Jaythari], deflazacort 18 MG Oral Tablet [Kymbee], deflazacort 22.75 MG/ML Oral Suspension [Emflaza], deflazacort 22.75 MG/ML Oral Suspension [Jaythari], deflazacort 22.75 MG/ML Oral Suspension [Kymbee], deflazacort 22.75 MG/ML Oral Suspension [Pyquvi], deflazacort 30 MG Oral Tablet [Emflaza], deflazacort 30 MG Oral Tablet [Jaythari], deflazacort 30 MG Oral Tablet [Kymbee]
+Used in brands: Emflaza, Jaythari, Kymbee, Pyquvi
+---
+
+---
+Ingredient: imatinib
+Used in products: imatinib 100 MG Oral Tablet [Gleevec], imatinib 400 MG Oral Tablet [Gleevec], imatinib 80 MG/ML Oral Solution [Imkeldi]
+Used in brands: Gleevec, Imkeldi
+---
+
+[Document 6 | ID: doc_a32f848e6fa9f9c9 | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Tolazamide.
+Drug B: Deflazacort.
+Reported interaction categories and severity levels:
+- Interaction involving alimentary tract and metabolism drugs: Moderate.
+- Interaction involving systemic hormonal preparations, excluding sex hormones and insulins drugs: Moderate.
+Source: DDInter (ddinter_downloads_code_A.csv; ddinter_downloads_code_H.csv).
+
+---
+Ingredient: deflazacort
+Used in products: deflazacort 18 MG Oral Tablet [Emflaza], deflazacort 18 MG Oral Tablet [Jaythari], deflazacort 18 MG Oral Tablet [Kymbee], deflazacort 22.75 MG/ML Oral Suspension [Emflaza], deflazacort 22.75 MG/ML Oral Suspension [Jaythari], deflazacort 22.75 MG/ML Oral Suspension [Kymbee], deflazacort 22.75 MG/ML Oral Suspension [Pyquvi], deflazacort 30 MG Oral Tablet [Emflaza], deflazacort 30 MG Oral Tablet [Jaythari], deflazacort 30 MG Oral Tablet [Kymbee]
+Used in brands: Emflaza, Jaythari, Kymbee, Pyquvi
+---","There is a documented moderate interaction between deflazacort and miglitol, indicating that they may not be safely administered together.",1,deflazacort + miglitol (Moderate),,,
+AUDIT_024,Assess potential drug-drug interactions between atenolol and itraconazole in concurrent therapy.,"[Document 1 | ID: doc_ca3649ebd0643ff2 | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Astemizole.
+Drug B: Itraconazole.
+Reported interaction categories and severity levels:
+- Interaction involving respiratory system drugs: Major.
+Source: DDInter (ddinter_downloads_code_R.csv).
+
+---
+Ingredient: itraconazole
+Used in products: itraconazole 10 MG/ML Oral Solution [Sporanox], itraconazole 100 MG Oral Capsule [Sporanox], itraconazole 65 MG Oral Capsule [Tolsura]
+Used in brands: Sporanox, Tolsura
+---
+
+[Document 2 | ID: doc_6d1e9ffe4dde438e | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Indacaterol (precise forms: indacaterol maleate).
+Drug B: Itraconazole.
+Reported interaction categories and severity levels:
+- Interaction involving respiratory system drugs: Minor.
+Source: DDInter (ddinter_downloads_code_R.csv).
+
+---
+Ingredient: itraconazole
+Used in products: itraconazole 10 MG/ML Oral Solution [Sporanox], itraconazole 100 MG Oral Capsule [Sporanox], itraconazole 65 MG Oral Capsule [Tolsura]
+Used in brands: Sporanox, Tolsura
+---
+
+[Document 3 | ID: doc_d94763f8d8c85a88 | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Tolbutamide (precise forms: tolbutamide sodium).
+Drug B: Itraconazole.
+Reported interaction categories and severity levels:
+- Interaction involving alimentary tract and metabolism drugs: Minor.
+- Interaction involving various drugs: Minor.
+Source: DDInter (ddinter_downloads_code_A.csv; ddinter_downloads_code_V.csv).
+
+---
+Ingredient: itraconazole
+Used in products: itraconazole 10 MG/ML Oral Solution [Sporanox], itraconazole 100 MG Oral Capsule [Sporanox], itraconazole 65 MG Oral Capsule [Tolsura]
+Used in brands: Sporanox, Tolsura
+---
+
+[Document 4 | ID: doc_45f72d95e185137e | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Troglitazone.
+Drug B: Itraconazole.
+Reported interaction categories and severity levels:
+- Interaction involving alimentary tract and metabolism drugs: Minor.
+Source: DDInter (ddinter_downloads_code_A.csv).
+
+---
+Ingredient: itraconazole
+Used in products: itraconazole 10 MG/ML Oral Solution [Sporanox], itraconazole 100 MG Oral Capsule [Sporanox], itraconazole 65 MG Oral Capsule [Tolsura]
+Used in brands: Sporanox, Tolsura
+---
+
+[Document 5 | ID: doc_efd3a5c0c09d22ae | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Diethylstilbestrol.
+Drug B: Itraconazole.
+Reported interaction categories and severity levels:
+- Interaction involving antineoplastic and immunomodulating agents drugs: Moderate.
+Source: DDInter (ddinter_downloads_code_L.csv).
+
+---
+Ingredient: itraconazole
+Used in products: itraconazole 10 MG/ML Oral Solution [Sporanox], itraconazole 100 MG Oral Capsule [Sporanox], itraconazole 65 MG Oral Capsule [Tolsura]
+Used in brands: Sporanox, Tolsura
+---
+
+[Document 6 | ID: doc_6e7842d667492060 | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Acetohexamide.
+Drug B: Itraconazole.
+Reported interaction categories and severity levels:
+- Interaction involving alimentary tract and metabolism drugs: Minor.
+Source: DDInter (ddinter_downloads_code_A.csv).
+
+---
+Ingredient: itraconazole
+Used in products: itraconazole 10 MG/ML Oral Solution [Sporanox], itraconazole 100 MG Oral Capsule [Sporanox], itraconazole 65 MG Oral Capsule [Tolsura]
+Used in brands: Sporanox, Tolsura
+---",No documented interaction was found in the provided evidence between atenolol and itraconazole.,0,,,,
+AUDIT_025,"Review the potential drug-drug interaction profile for a patient taking Eohilia, Welchol, and Jaythari simultaneously.","[Document 1 | ID: doc_451ad7a9ab4f4a96 | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Colesevelam (precise forms: colesevelam hydrochloride).
+Drug B: Deflazacort.
+Reported interaction categories and severity levels:
+- Interaction involving systemic hormonal preparations, excluding sex hormones and insulins drugs: Moderate.
+Source: DDInter (ddinter_downloads_code_H.csv).
+
+---
+Ingredient: colesevelam
+Used in products: colesevelam hydrochloride 3750 MG Powder for Oral Suspension [Welchol], colesevelam hydrochloride 625 MG Oral Tablet [Welchol]
+Used in brands: Welchol
+---
+
+---
+Ingredient: deflazacort
+Used in products: deflazacort 18 MG Oral Tablet [Emflaza], deflazacort 18 MG Oral Tablet [Jaythari], deflazacort 18 MG Oral Tablet [Kymbee], deflazacort 22.75 MG/ML Oral Suspension [Emflaza], deflazacort 22.75 MG/ML Oral Suspension [Jaythari], deflazacort 22.75 MG/ML Oral Suspension [Kymbee], deflazacort 22.75 MG/ML Oral Suspension [Pyquvi], deflazacort 30 MG Oral Tablet [Emflaza], deflazacort 30 MG Oral Tablet [Jaythari], deflazacort 30 MG Oral Tablet [Kymbee]
+Used in brands: Emflaza, Jaythari, Kymbee, Pyquvi
+---
+
+[Document 2 | ID: doc_79a291730e808436 | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Oxtriphylline (aliases: choline theophyllinate).
+Drug B: Colesevelam (precise forms: colesevelam hydrochloride).
+Reported interaction categories and severity levels:
+- Interaction involving respiratory system drugs: Moderate.
+Source: DDInter (ddinter_downloads_code_R.csv).
+
+---
+Ingredient: colesevelam
+Used in products: colesevelam hydrochloride 3750 MG Powder for Oral Suspension [Welchol], colesevelam hydrochloride 625 MG Oral Tablet [Welchol]
+Used in brands: Welchol
+---
+
+[Document 3 | ID: doc_7326a2baf749eb94 | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Colesevelam (precise forms: colesevelam hydrochloride).
+Drug B: Ethinylestradiol.
+Reported interaction categories and severity levels:
+- Interaction involving antineoplastic and immunomodulating agents drugs: Moderate.
+Source: DDInter (ddinter_downloads_code_L.csv).
+
+---
+Ingredient: colesevelam
+Used in products: colesevelam hydrochloride 3750 MG Powder for Oral Suspension [Welchol], colesevelam hydrochloride 625 MG Oral Tablet [Welchol]
+Used in brands: Welchol
+---","The patient taking Welchol (colesevelam) and Jaythari (deflazacort) may experience moderate interactions. Additionally, colesevelam interacts with oxtriphylline and ethinylestradiol, both also with moderate severity. Therefore, careful monitoring is advised.",1,colesevelam + deflazacort (Moderate); colesevelam + oxtriphylline (Moderate); colesevelam + ethinylestradiol (Moderate),,,
+AUDIT_026,"Please evaluate the interaction risks for a multi-drug regimen consisting of azilsartan medoxomil, nitric oxide, and prazosin.","Question:
+Please evaluate the interaction risks for a multi-drug regimen consisting of azilsartan medoxomil, nitric oxide, and prazosin.
+
+Nodes:
+(1091642, PreciseIngredient, azilsartan medoxomil)
+(7442, Ingredient, nitric oxide)
+(8629, Ingredient, prazosin)
+(1091643, Ingredient, azilsartan)
+(203210, PreciseIngredient, prazosin hydrochloride)
+
+Edges:
+(1091642, FORM_OF, 1091643)
+(203210, FORM_OF, 8629)
+
+Interactions:
+No interaction found in the knowledge graph.
+
+Pairwise Retrieval Status:
+(azilsartan medoxomil, nitric oxide, NO_DDI_FOUND_IN_RETRIEVAL)
+(azilsartan medoxomil, prazosin, NO_DDI_FOUND_IN_RETRIEVAL)
+(nitric oxide, prazosin, NO_DDI_FOUND_IN_RETRIEVAL)","No documented interaction was found in the provided evidence for the multi-drug regimen consisting of azilsartan medoxomil, nitric oxide, and prazosin.",0,,,,
+AUDIT_027,A patient is currently taking clarithromycin. What are the potential drug interaction risks if sibutramine is co-prescribed?,"[Document 1 | ID: doc_859802eaebc79723 | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Sibutramine (precise forms: sibutramine hydrochloride, sibutramine hydrochloride monohydrate).
+Drug B: Clarithromycin.
+Reported interaction categories and severity levels:
+- Interaction involving alimentary tract and metabolism drugs: Minor.
+Source: DDInter (ddinter_downloads_code_A.csv).
+
+---
+Ingredient: clarithromycin
+Used in products: clarithromycin 500 MG Oral Tablet [Biaxin]
+Used in brands: Biaxin
+---
+
+[Document 2 | ID: doc_a6f587f1a8221124 | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Sibutramine (precise forms: sibutramine hydrochloride, sibutramine hydrochloride monohydrate).
+Drug B: Telithromycin.
+Reported interaction categories and severity levels:
+- Interaction involving alimentary tract and metabolism drugs: Moderate.
+Source: DDInter (ddinter_downloads_code_A.csv).
+
+[Document 3 | ID: doc_493964e1c0755004 | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Sibutramine (precise forms: sibutramine hydrochloride, sibutramine hydrochloride monohydrate).
+Drug B: Thiothixene (precise forms: thiothixene hydrochloride; aliases: tiotixene).
+Reported interaction categories and severity levels:
+- Interaction involving alimentary tract and metabolism drugs: Moderate.
+Source: DDInter (ddinter_downloads_code_A.csv).","There is a documented minor interaction between sibutramine and clarithromycin, categorized under alimentary tract and metabolism drugs.",1,sibutramine hydrochloride + clarithromycin (Minor),,,
+AUDIT_028,Assess potential drug-drug interactions between Gilotrif and Lexiva in concurrent therapy.,"[Document 1 | ID: doc_216e7ac1de5c49d4 | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Afatinib (precise forms: afatinib dimaleate).
+Drug B: Fosamprenavir (precise forms: fosamprenavir calcium).
+Reported interaction categories and severity levels:
+- Interaction involving antineoplastic and immunomodulating agents drugs: Moderate.
+Source: DDInter (ddinter_downloads_code_L.csv).
+
+---
+Ingredient: afatinib
+Used in products: afatinib 20 MG Oral Tablet [Gilotrif], afatinib 30 MG Oral Tablet [Gilotrif], afatinib 40 MG Oral Tablet [Gilotrif]
+Used in brands: Gilotrif
+---
+
+---
+Ingredient: fosamprenavir
+Used in products: fosamprenavir 50 MG/ML Oral Suspension [Lexiva], fosamprenavir 700 MG Oral Tablet [Lexiva]
+Used in brands: Lexiva
+---
+
+[Document 2 | ID: doc_3bfb5b81832eea1d | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Telithromycin.
+Drug B: Afatinib (precise forms: afatinib dimaleate).
+Reported interaction categories and severity levels:
+- Interaction involving antineoplastic and immunomodulating agents drugs: Moderate.
+Source: DDInter (ddinter_downloads_code_L.csv).
+
+---
+Ingredient: afatinib
+Used in products: afatinib 20 MG Oral Tablet [Gilotrif], afatinib 30 MG Oral Tablet [Gilotrif], afatinib 40 MG Oral Tablet [Gilotrif]
+Used in brands: Gilotrif
+---
+
+[Document 3 | ID: doc_d3523f635afff74a | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Telaprevir.
+Drug B: Afatinib (precise forms: afatinib dimaleate).
+Reported interaction categories and severity levels:
+- Interaction involving antineoplastic and immunomodulating agents drugs: Moderate.
+Source: DDInter (ddinter_downloads_code_L.csv).
+
+---
+Ingredient: afatinib
+Used in products: afatinib 20 MG Oral Tablet [Gilotrif], afatinib 30 MG Oral Tablet [Gilotrif], afatinib 40 MG Oral Tablet [Gilotrif]
+Used in brands: Gilotrif
+---",There is a documented moderate interaction between Gilotrif (afatinib) and Lexiva (fosamprenavir) involving antineoplastic and immunomodulating agents.,1,afatinib + fosamprenavir (Moderate),,,
+AUDIT_029,"Can gefitinib, tamsulosin, and vancomycin be safely co-administered, and are there any documented pairwise interactions between them?","[Document 1 | ID: doc_7879ecf87f129cd4 | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Tamsulosin (precise forms: tamsulosin hydrochloride).
+Drug B: Gefitinib.
+Reported interaction categories and severity levels:
+- Interaction involving antineoplastic and immunomodulating agents drugs: Unknown.
+Source: DDInter (ddinter_downloads_code_L.csv).
+
+---
+Ingredient: tamsulosin
+Used in products: dutasteride 0.5 MG / tamsulosin hydrochloride 0.4 MG Oral Capsule [Jalyn], tamsulosin hydrochloride 0.4 MG Oral Capsule [Flomax]
+Used in brands: Flomax, Jalyn
+---
+
+---
+Ingredient: gefitinib
+Used in products: gefitinib 250 MG Oral Tablet [Iressa]
+Used in brands: Iressa
+---
+
+[Document 2 | ID: doc_7def48b41e333942 | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Vancomycin (precise forms: vancomycin hydrochloride).
+Drug B: Gefitinib.
+Reported interaction categories and severity levels:
+- Interaction involving alimentary tract and metabolism drugs: Unknown.
+- Interaction involving antineoplastic and immunomodulating agents drugs: Unknown.
+Source: DDInter (ddinter_downloads_code_A.csv; ddinter_downloads_code_L.csv).
+
+---
+Ingredient: vancomycin
+Used in products: 100 ML vancomycin 5 MG/ML Injection [Tyzavan], 150 ML vancomycin 5 MG/ML Injection [Tyzavan], 200 ML vancomycin 5 MG/ML Injection [Tyzavan], 250 ML vancomycin 5 MG/ML Injection [Tyzavan], 300 ML vancomycin 5 MG/ML Injection [Tyzavan], 350 ML vancomycin 5 MG/ML Injection [Tyzavan], 400 ML vancomycin 5 MG/ML Injection [Tyzavan], vancomycin 125 MG Oral Capsule [Vancocin], vancomycin 25 MG/ML Oral Solution [Firvanq], vancomycin 250 MG Oral Capsule [Vancocin]
+Used in brands: Firvanq, Tyzavan, Vancocin
+---
+
+---
+Ingredient: gefitinib
+Used in products: gefitinib 250 MG Oral Tablet [Iressa]
+Used in brands: Iressa
+---
+
+[Document 3 | ID: doc_c911565ef7e39cd2 | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Tamsulosin (precise forms: tamsulosin hydrochloride).
+Drug B: Vancomycin (precise forms: vancomycin hydrochloride).
+Reported interaction categories and severity levels:
+- Interaction involving alimentary tract and metabolism drugs: Unknown.
+Source: DDInter (ddinter_downloads_code_A.csv).
+
+---
+Ingredient: tamsulosin
+Used in products: dutasteride 0.5 MG / tamsulosin hydrochloride 0.4 MG Oral Capsule [Jalyn], tamsulosin hydrochloride 0.4 MG Oral Capsule [Flomax]
+Used in brands: Flomax, Jalyn
+---
+
+---
+Ingredient: vancomycin
+Used in products: 100 ML vancomycin 5 MG/ML Injection [Tyzavan], 150 ML vancomycin 5 MG/ML Injection [Tyzavan], 200 ML vancomycin 5 MG/ML Injection [Tyzavan], 250 ML vancomycin 5 MG/ML Injection [Tyzavan], 300 ML vancomycin 5 MG/ML Injection [Tyzavan], 350 ML vancomycin 5 MG/ML Injection [Tyzavan], 400 ML vancomycin 5 MG/ML Injection [Tyzavan], vancomycin 125 MG Oral Capsule [Vancocin], vancomycin 25 MG/ML Oral Solution [Firvanq], vancomycin 250 MG Oral Capsule [Vancocin]
+Used in brands: Firvanq, Tyzavan, Vancocin
+---","There are documented interactions between gefitinib and both tamsulosin and vancomycin, as well as an interaction between tamsulosin and vancomycin. All interactions are classified as 'Unknown' in severity.",1,tamsulosin hydrochloride + gefitinib (Unknown); vancomycin hydrochloride + gefitinib (Unknown); tamsulosin hydrochloride + vancomycin hydrochloride (Unknown),,,
+AUDIT_030,"What drug-drug interactions should a clinician watch for when administering Cometriq, Epaned, and fingolimod hydrochloride together?","[Document 1 | ID: doc_8207eac7304a2db2 | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Cabozantinib (precise forms: cabozantinib s-malate).
+Drug B: Fingolimod (precise forms: fingolimod hydrochloride, fingolimod lauryl sulfate).
+Reported interaction categories and severity levels:
+- Interaction involving antineoplastic and immunomodulating agents drugs: Major.
+Source: DDInter (ddinter_downloads_code_L.csv).
+
+---
+Ingredient: cabozantinib
+Used in products: cabozantinib 20 MG Oral Capsule [Cometriq], cabozantinib 20 MG Oral Tablet [Cabometyx], cabozantinib 40 MG Oral Tablet [Cabometyx], cabozantinib 60 MG Oral Tablet [Cabometyx], cabozantinib 80 MG Oral Capsule [Cometriq]
+Used in brands: Cabometyx, Cometriq
+---
+
+---
+Ingredient: fingolimod
+Used in products: fingolimod 0.25 MG Disintegrating Oral Tablet [Tascenso], fingolimod 0.25 MG Oral Capsule [Gilenya], fingolimod 0.5 MG Disintegrating Oral Tablet [Tascenso], fingolimod 0.5 MG Oral Capsule [Gilenya]
+Used in brands: Gilenya, Tascenso
+---
+
+[Document 2 | ID: doc_f7fad499f5ff98d1 | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Methotrimeprazine (precise forms: levomepromazine maleate, methotrimeprazine hydrochloride; aliases: levomepromazine).
+Drug B: Fingolimod (precise forms: fingolimod hydrochloride, fingolimod lauryl sulfate).
+Reported interaction categories and severity levels:
+- Interaction involving antineoplastic and immunomodulating agents drugs: Major.
+Source: DDInter (ddinter_downloads_code_L.csv).
+
+---
+Ingredient: fingolimod
+Used in products: fingolimod 0.25 MG Disintegrating Oral Tablet [Tascenso], fingolimod 0.25 MG Oral Capsule [Gilenya], fingolimod 0.5 MG Disintegrating Oral Tablet [Tascenso], fingolimod 0.5 MG Oral Capsule [Gilenya]
+Used in brands: Gilenya, Tascenso
+---
+
+[Document 3 | ID: doc_ae3fbc5874aa0f58 | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Mitomycin.
+Drug B: Fingolimod (precise forms: fingolimod hydrochloride, fingolimod lauryl sulfate).
+Reported interaction categories and severity levels:
+- Interaction involving antineoplastic and immunomodulating agents drugs: Major.
+Source: DDInter (ddinter_downloads_code_L.csv).
+
+---
+Ingredient: mitomycin
+Used in products: mitomycin 0.2 MG/ML Ophthalmic Solution [Mitosol], mitomycin 20 MG Injection [Mutamycin], mitomycin 40 MG Injection [Mutamycin], mitomycin 40 MG Powder for Intravesical Solution [Zusduri], mitomycin 40 MG Powder for Pyelocalyceal Solution [Jelmyto], mitomycin 5 MG Injection [Mutamycin]
+Used in brands: Jelmyto, Mitosol, Mutamycin, Zusduri
+---
+
+---
+Ingredient: fingolimod
+Used in products: fingolimod 0.25 MG Disintegrating Oral Tablet [Tascenso], fingolimod 0.25 MG Oral Capsule [Gilenya], fingolimod 0.5 MG Disintegrating Oral Tablet [Tascenso], fingolimod 0.5 MG Oral Capsule [Gilenya]
+Used in brands: Gilenya, Tascenso
+---",There is a major drug-drug interaction between cabozantinib (Cometriq) and fingolimod hydrochloride. Clinicians should monitor for this interaction when administering these drugs together.,1,cabozantinib + fingolimod (Major),,,
+AUDIT_031,"Assess pairwise drug interaction risks among indium In-111 oxyquinoline, isavuconazonium, and sulfadiazine in a polypharmacy regimen.","[Document 1 | ID: doc_af93b476e8f4115c | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Tetracosactide (resolved as cosyntropin; precise forms: cosyntropin hexahydrate).
+Drug B: Indium In-111 oxyquinoline (form of indium).
+Reported interaction categories and severity levels:
+- Interaction involving systemic hormonal preparations, excluding sex hormones and insulins drugs: Moderate.
+Source: DDInter (ddinter_downloads_code_H.csv).
+
+[Document 2 | ID: doc_81011f5ee090c4ca | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Sulfamethizole.
+Drug B: Indium In-111 oxyquinoline (form of indium).
+Reported interaction categories and severity levels:
+- Interaction involving blood and blood forming organs drugs: Moderate.
+- Interaction involving dermatologicals drugs: Moderate.
+Source: DDInter (ddinter_downloads_code_B.csv; ddinter_downloads_code_D.csv).
+
+[Document 3 | ID: doc_58ebad28aaeefb6f | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Kanamycin (precise forms: kanamycin A sulfate, kanamycin sulfate).
+Drug B: Indium In-111 oxyquinoline (form of indium).
+Reported interaction categories and severity levels:
+- Interaction involving alimentary tract and metabolism drugs: Moderate.
+Source: DDInter (ddinter_downloads_code_A.csv).",There is a documented moderate interaction between sulfamethizole and indium In-111 oxyquinoline. No interactions were found for isavuconazonium and sulfadiazine with the other drugs in the provided evidence.,1,Sulfamethizole + Indium In-111 oxyquinoline (Moderate),,,
+AUDIT_032,"Please evaluate the interaction risks for a multi-drug regimen consisting of Paser D/R, Ellence, and Alimta.","[Document 1 | ID: doc_4273c49244734820 | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Epirubicin (precise forms: epirubicin hydrochloride).
+Drug B: Aminosalicylic acid (aliases: 4-aminosalicylic acid).
+Reported interaction categories and severity levels:
+- Interaction involving antineoplastic and immunomodulating agents drugs: Moderate.
+Source: DDInter (ddinter_downloads_code_L.csv).
+
+---
+Ingredient: epirubicin
+Used in products: 100 ML epirubicin hydrochloride 2 MG/ML Injection [Ellence], 25 ML epirubicin hydrochloride 2 MG/ML Injection [Ellence]
+Used in brands: Ellence
+---
+
+---
+Ingredient: aminosalicylic acid
+Used in products: aminosalicylic acid 4000 MG Oral Granules [Paser D/R]
+Used in brands: Paser D/R
+---
+
+[Document 2 | ID: doc_1154f44a20c3bc0b | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Pemetrexed (precise forms: pemetrexed dipotassium, pemetrexed disodium, pemetrexed disodium hemipentahydrate, pemetrexed disodium heptahydrate, pemetrexed monohydrate, pemetrexed tromethamine anhydrous).
+Drug B: Aminosalicylic acid (aliases: 4-aminosalicylic acid).
+Reported interaction categories and severity levels:
+- Interaction involving antineoplastic and immunomodulating agents drugs: Moderate.
+Source: DDInter (ddinter_downloads_code_L.csv).
+
+---
+Ingredient: pemetrexed
+Used in products: 10 ML pemetrexed 10 MG/ML Injection [Pemrydi Rtu], 100 ML pemetrexed 10 MG/ML Injection [Pemrydi Rtu], 50 ML pemetrexed 10 MG/ML Injection [Pemrydi Rtu], pemetrexed 100 MG Injection [Alimta], pemetrexed 100 MG Injection [Axtle], pemetrexed 25 MG/ML Injectable Solution [Pemfexy], pemetrexed 500 MG Injection [Alimta], pemetrexed 500 MG Injection [Axtle]
+Used in brands: Alimta, Axtle, Pemfexy, Pemrydi Rtu
+---
+
+---
+Ingredient: aminosalicylic acid
+Used in products: aminosalicylic acid 4000 MG Oral Granules [Paser D/R]
+Used in brands: Paser D/R
+---
+
+[Document 3 | ID: doc_f7af673799060f50 | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Tetracaine (ophthalmic).
+Drug B: Aminosalicylic acid (aliases: 4-aminosalicylic acid).
+Reported interaction categories and severity levels:
+- Interaction involving dermatologicals drugs: Moderate.
+Source: DDInter (ddinter_downloads_code_D.csv).
+
+---
+Ingredient: aminosalicylic acid
+Used in products: aminosalicylic acid 4000 MG Oral Granules [Paser D/R]
+Used in brands: Paser D/R
+---
+
+[Document 4 | ID: doc_77d1ca198500e312 | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Tetracaine (topical).
+Drug B: Aminosalicylic acid (aliases: 4-aminosalicylic acid).
+Reported interaction categories and severity levels:
+- Interaction involving dermatologicals drugs: Moderate.
+Source: DDInter (ddinter_downloads_code_D.csv).
+
+---
+Ingredient: aminosalicylic acid
+Used in products: aminosalicylic acid 4000 MG Oral Granules [Paser D/R]
+Used in brands: Paser D/R
+---
+
+[Document 5 | ID: doc_35b42f915f9136a0 | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Oxybuprocaine (ophthalmic).
+Drug B: Aminosalicylic acid (aliases: 4-aminosalicylic acid).
+Reported interaction categories and severity levels:
+- Interaction involving dermatologicals drugs: Moderate.
+Source: DDInter (ddinter_downloads_code_D.csv).
+
+---
+Ingredient: aminosalicylic acid
+Used in products: aminosalicylic acid 4000 MG Oral Granules [Paser D/R]
+Used in brands: Paser D/R
+---
+
+[Document 6 | ID: doc_f75fbdf5b54f68f9 | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Cyanocobalamin.
+Drug B: Aminosalicylic acid (aliases: 4-aminosalicylic acid).
+Reported interaction categories and severity levels:
+- Interaction involving blood and blood forming organs drugs: Minor.
+Source: DDInter (ddinter_downloads_code_B.csv).
+
+---
+Ingredient: aminosalicylic acid
+Used in products: aminosalicylic acid 4000 MG Oral Granules [Paser D/R]
+Used in brands: Paser D/R
+---",There are documented moderate interactions between Paser D/R (aminosalicylic acid) and both Ellence (epirubicin) and Alimta (pemetrexed). These interactions involve antineoplastic and immunomodulating agents.,1,aminosalicylic acid + epirubicin (Moderate); aminosalicylic acid + pemetrexed (Moderate),,,
+AUDIT_033,"A patient is concurrently prescribed Targretin, Rosadan, and Tygacil. Are there any known drug-drug interactions between these medications?","[Document 1 | ID: doc_dd8ee7b17b0c23a8 | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Tigecycline.
+Drug B: Bexarotene.
+Reported interaction categories and severity levels:
+- Interaction involving antineoplastic and immunomodulating agents drugs: Major.
+Source: DDInter (ddinter_downloads_code_L.csv).
+
+---
+Ingredient: tigecycline
+Used in products: tigecycline 50 MG Injection [Tygacil]
+Used in brands: Tygacil
+---
+
+---
+Ingredient: bexarotene
+Used in products: bexarotene 0.01 MG/MG Topical Gel [Targretin], bexarotene 75 MG Oral Capsule [Targretin]
+Used in brands: Targretin
+---
+
+[Document 2 | ID: doc_c414ba82b576cd76 | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Metronidazole (precise forms: metronidazole benzoate, metronidazole hydrochloride).
+Drug B: Tigecycline.
+Reported interaction categories and severity levels:
+- Interaction involving alimentary tract and metabolism drugs: Unknown.
+- Interaction involving antiparasitic products, insecticides and repellents drugs: Unknown.
+- Interaction involving dermatologicals drugs: Unknown.
+Source: DDInter (ddinter_downloads_code_A.csv; ddinter_downloads_code_D.csv; ddinter_downloads_code_P.csv).
+
+---
+Ingredient: metronidazole
+Used in products: bismuth subcitrate 140 MG / metronidazole 125 MG / tetracycline hydrochloride 125 MG Oral Capsule [Pylera], metronidazole 0.0075 MG/MG Topical Gel [Nydamax], metronidazole 0.0075 MG/MG Topical Gel [Rosadan], metronidazole 0.0075 MG/MG Vaginal Gel [Vandazole], metronidazole 0.01 MG/MG Topical Gel [MetroGel], metronidazole 0.013 MG/MG Vaginal Gel [Nuvessa], metronidazole 10 MG/ML Topical Cream [Noritate], metronidazole 100 MG/ML Oral Suspension [Likmez], metronidazole 375 MG Oral Capsule [Flagyl], metronidazole 7.5 MG/ML Topical Cream [MetroCream]
+Used in brands: Flagyl, Likmez, MetroCream, MetroGel, MetroLotion, Noritate, Nuvessa, Nydamax, Pylera, Rosadan
+---
+
+---
+Ingredient: tigecycline
+Used in products: tigecycline 50 MG Injection [Tygacil]
+Used in brands: Tygacil
+---
+
+[Document 3 | ID: doc_3962ab46f49eedb5 | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Tigecycline.
+Drug B: Ethinylestradiol.
+Reported interaction categories and severity levels:
+- Interaction involving antineoplastic and immunomodulating agents drugs: Moderate.
+Source: DDInter (ddinter_downloads_code_L.csv).
+
+---
+Ingredient: tigecycline
+Used in products: tigecycline 50 MG Injection [Tygacil]
+Used in brands: Tygacil
+---","There are known drug-drug interactions between Tygacil (tigecycline) and Targretin (bexarotene), classified as major. Additionally, there is a moderate interaction between Tygacil (tigecycline) and ethinylestradiol.",1,tigecycline + bexarotene (Major); tigecycline + ethinylestradiol (Moderate),,,
+AUDIT_034,Evaluate whether Xeloda has any significant interactions with Thalomid.,"Question:
+Evaluate whether Xeloda has any significant interactions with Thalomid.
+
+Nodes:
+(220961, Brand, Xeloda)
+(220239, Brand, Thalomid)
+(213292, Product, capecitabine 150 MG Oral Tablet [Xeloda])
+(194000, Ingredient, capecitabine)
+(ddi_3093cd00ae93c46d, DDI, Major)
+(10432, Ingredient, thalidomide)
+(404450, Product, thalidomide 200 MG Oral Capsule [Thalomid])
+
+Edges:
+(220961, HAS_PRODUCT, 213292)
+(213292, HAS_INGREDIENT, 194000)
+(ddi_3093cd00ae93c46d, HAS_PARTICIPANT, 194000)
+(ddi_3093cd00ae93c46d, HAS_PARTICIPANT, 10432)
+(404450, HAS_INGREDIENT, 10432)
+(220239, HAS_PRODUCT, 404450)
+
+Interactions:
+(capecitabine, thalidomide, Major, DDInter 2.0, Categories: Interaction involving antineoplastic and immunomodulating agents drugs)",Xeloda (capecitabine) has a significant major interaction with Thalomid (thalidomide). This interaction involves antineoplastic and immunomodulating agents.,1,capecitabine + thalidomide (Major),,,
+AUDIT_035,"Are there any documented pharmacological interactions among Kristalose, Ezallor, and Zelnorm when taken together?","[Document 1 | ID: doc_cfa7f76f20f2ded0 | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Rosuvastatin (precise forms: rosuvastatin calcium).
+Drug B: Tegaserod (precise forms: tegaserod maleate).
+Reported interaction categories and severity levels:
+- Interaction involving alimentary tract and metabolism drugs: Unknown.
+Source: DDInter (ddinter_downloads_code_A.csv).
+
+---
+Ingredient: rosuvastatin
+Used in products: ezetimibe 10 MG / rosuvastatin 10 MG Oral Tablet [Roszet], ezetimibe 10 MG / rosuvastatin 20 MG Oral Tablet [Roszet], ezetimibe 10 MG / rosuvastatin 40 MG Oral Tablet [Roszet], ezetimibe 10 MG / rosuvastatin 5 MG Oral Tablet [Roszet], rosuvastatin 10 MG Oral Capsule [Ezallor], rosuvastatin 20 MG Oral Capsule [Ezallor], rosuvastatin 40 MG Oral Capsule [Ezallor], rosuvastatin 5 MG Oral Capsule [Ezallor], rosuvastatin calcium 10 MG Oral Tablet [Crestor], rosuvastatin calcium 20 MG Oral Tablet [Crestor]
+Used in brands: Crestor, Ezallor, Roszet
+---
+
+---
+Ingredient: tegaserod
+Used in products: tegaserod 6 MG Oral Tablet [Zelnorm]
+Used in brands: Zelnorm
+---
+
+[Document 2 | ID: doc_f8d5da77c2cd0535 | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Lactulose.
+Drug B: Tegaserod (precise forms: tegaserod maleate).
+Reported interaction categories and severity levels:
+- Interaction involving alimentary tract and metabolism drugs: Unknown.
+Source: DDInter (ddinter_downloads_code_A.csv).
+
+---
+Ingredient: lactulose
+Used in products: lactulose 10000 MG Powder for Oral Solution [Kristalose], lactulose 20000 MG Powder for Oral Solution [Kristalose], lactulose 667 MG/ML Oral Solution [Constulose], lactulose 667 MG/ML Oral Solution [Enulose], lactulose 667 MG/ML Oral Solution [Generlac]
+Used in brands: Constulose, Enulose, Generlac, Kristalose
+---
+
+---
+Ingredient: tegaserod
+Used in products: tegaserod 6 MG Oral Tablet [Zelnorm]
+Used in brands: Zelnorm
+---
+
+[Document 3 | ID: doc_3a451f32a5e81fac | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Lactulose.
+Drug B: Rosuvastatin (precise forms: rosuvastatin calcium).
+Reported interaction categories and severity levels:
+- Interaction involving alimentary tract and metabolism drugs: Unknown.
+Source: DDInter (ddinter_downloads_code_A.csv).
+
+---
+Ingredient: lactulose
+Used in products: lactulose 10000 MG Powder for Oral Solution [Kristalose], lactulose 20000 MG Powder for Oral Solution [Kristalose], lactulose 667 MG/ML Oral Solution [Constulose], lactulose 667 MG/ML Oral Solution [Enulose], lactulose 667 MG/ML Oral Solution [Generlac]
+Used in brands: Constulose, Enulose, Generlac, Kristalose
+---
+
+---
+Ingredient: rosuvastatin
+Used in products: ezetimibe 10 MG / rosuvastatin 10 MG Oral Tablet [Roszet], ezetimibe 10 MG / rosuvastatin 20 MG Oral Tablet [Roszet], ezetimibe 10 MG / rosuvastatin 40 MG Oral Tablet [Roszet], ezetimibe 10 MG / rosuvastatin 5 MG Oral Tablet [Roszet], rosuvastatin 10 MG Oral Capsule [Ezallor], rosuvastatin 20 MG Oral Capsule [Ezallor], rosuvastatin 40 MG Oral Capsule [Ezallor], rosuvastatin 5 MG Oral Capsule [Ezallor], rosuvastatin calcium 10 MG Oral Tablet [Crestor], rosuvastatin calcium 20 MG Oral Tablet [Crestor]
+Used in brands: Crestor, Ezallor, Roszet
+---
+
+[Document 4 | ID: doc_8815c5cb5113e4da | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Lactulose.
+Drug B: Ezetimibe.
+Reported interaction categories and severity levels:
+- Interaction involving alimentary tract and metabolism drugs: Unknown.
+Source: DDInter (ddinter_downloads_code_A.csv).
+
+---
+Ingredient: lactulose
+Used in products: lactulose 10000 MG Powder for Oral Solution [Kristalose], lactulose 20000 MG Powder for Oral Solution [Kristalose], lactulose 667 MG/ML Oral Solution [Constulose], lactulose 667 MG/ML Oral Solution [Enulose], lactulose 667 MG/ML Oral Solution [Generlac]
+Used in brands: Constulose, Enulose, Generlac, Kristalose
+---
+
+---
+Ingredient: ezetimibe
+Used in products: bempedoic acid 180 MG / ezetimibe 10 MG Oral Tablet [Nexlizet], ezetimibe 10 MG / rosuvastatin 10 MG Oral Tablet [Roszet], ezetimibe 10 MG / rosuvastatin 20 MG Oral Tablet [Roszet], ezetimibe 10 MG / rosuvastatin 40 MG Oral Tablet [Roszet], ezetimibe 10 MG / rosuvastatin 5 MG Oral Tablet [Roszet], ezetimibe 10 MG / simvastatin 10 MG Oral Tablet [Vytorin], ezetimibe 10 MG / simvastatin 20 MG Oral Tablet [Vytorin], ezetimibe 10 MG / simvastatin 40 MG Oral Tablet [Vytorin], ezetimibe 10 MG / simvastatin 80 MG Oral Tablet [Vytorin], ezetimibe 10 MG Oral Tablet [Zetia]
+Used in brands: Nexlizet, Roszet, Vytorin, Zetia
+---
+
+[Document 5 | ID: doc_3d876e55dd6d0b93 | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Lactulose.
+Drug B: Zaleplon.
+Reported interaction categories and severity levels:
+- Interaction involving alimentary tract and metabolism drugs: Unknown.
+Source: DDInter (ddinter_downloads_code_A.csv).
+
+---
+Ingredient: lactulose
+Used in products: lactulose 10000 MG Powder for Oral Solution [Kristalose], lactulose 20000 MG Powder for Oral Solution [Kristalose], lactulose 667 MG/ML Oral Solution [Constulose], lactulose 667 MG/ML Oral Solution [Enulose], lactulose 667 MG/ML Oral Solution [Generlac]
+Used in brands: Constulose, Enulose, Generlac, Kristalose
+---
+
+[Document 6 | ID: doc_e8e5168da6f5a1b7 | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Lactulose.
+Drug B: Ezogabine (aliases: retigabine).
+Reported interaction categories and severity levels:
+- Interaction involving alimentary tract and metabolism drugs: Moderate.
+Source: DDInter (ddinter_downloads_code_A.csv).
+
+---
+Ingredient: lactulose
+Used in products: lactulose 10000 MG Powder for Oral Solution [Kristalose], lactulose 20000 MG Powder for Oral Solution [Kristalose], lactulose 667 MG/ML Oral Solution [Constulose], lactulose 667 MG/ML Oral Solution [Enulose], lactulose 667 MG/ML Oral Solution [Generlac]
+Used in brands: Constulose, Enulose, Generlac, Kristalose
+---","There are documented interactions involving lactulose with both tegaserod and rosuvastatin, both categorized under alimentary tract and metabolism with unknown severity. No direct interaction between Kristalose, Ezallor, and Zelnorm was found.",1,lactulose + tegaserod (Unknown); lactulose + rosuvastatin (Unknown),,,
+AUDIT_036,"Assess pairwise drug interaction risks among arformoterol, fenfluramine, and terfenadine in a polypharmacy regimen.","[Document 1 | ID: doc_13e7da0879dac5af | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Arformoterol (precise forms: arformoterol tartrate).
+Drug B: Fenfluramine (precise forms: fenfluramine hydrochloride).
+Reported interaction categories and severity levels:
+- Interaction involving alimentary tract and metabolism drugs: Moderate.
+Source: DDInter (ddinter_downloads_code_A.csv).
+
+---
+Ingredient: arformoterol
+Used in products: arformoterol 0.0075 MG/ML Inhalation Solution [Brovana]
+Used in brands: Brovana
+---
+
+---
+Ingredient: fenfluramine
+Used in products: fenfluramine 2.2 MG/ML Oral Solution [Fintepla]
+Used in brands: Fintepla
+---
+
+[Document 2 | ID: doc_f18d7808cbdf32f0 | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Fenfluramine (precise forms: fenfluramine hydrochloride).
+Drug B: Formoterol (precise forms: formoterol fumarate, formoterol fumarate dihydrate).
+Reported interaction categories and severity levels:
+- Interaction involving alimentary tract and metabolism drugs: Moderate.
+- Interaction involving respiratory system drugs: Moderate.
+Source: DDInter (ddinter_downloads_code_A.csv; ddinter_downloads_code_R.csv).
+
+---
+Ingredient: fenfluramine
+Used in products: fenfluramine 2.2 MG/ML Oral Solution [Fintepla]
+Used in brands: Fintepla
+---
+
+---
+Ingredient: formoterol
+Used in products: 120 ACTUAT beclomethasone dipropionate 0.086 MG/ACTUAT / formoterol fumarate 0.0049 MG/ACTUAT / glycopyrrolate 0.0106 MG/ACTUAT Metered Dose Inhaler [Trimbow], 120 ACTUAT beclomethasone dipropionate 0.172 MG/ACTUAT / formoterol fumarate 0.0049 MG/ACTUAT / glycopyrrolate 0.0106 MG/ACTUAT Metered Dose Inhaler [Trimbow], 120 ACTUAT budesonide 0.08 MG/ACTUAT / formoterol fumarate 0.0045 MG/ACTUAT Metered Dose Inhaler [Breyna], 120 ACTUAT budesonide 0.08 MG/ACTUAT / formoterol fumarate 0.0045 MG/ACTUAT Metered Dose Inhaler [Symbicort], 120 ACTUAT budesonide 0.16 MG/ACTUAT / formoterol fumarate 0.0045 MG/ACTUAT Metered Dose Inhaler [Breyna], 120 ACTUAT budesonide 0.16 MG/ACTUAT / formoterol fumarate 0.0045 MG/ACTUAT Metered Dose Inhaler [Symbicort], 120 ACTUAT budesonide 0.16 MG/ACTUAT / formoterol fumarate 0.0048 MG/ACTUAT / glycopyrrolate 0.009 MG/ACTUAT Metered Dose Inhaler [Breztri], 120 ACTUAT budesonide 0.16 MG/ACTUAT / formoterol fumarate 0.0048 MG/ACTUAT / glycopyrrolate 0.018 MG/ACTUAT Metered Dose Inhaler [Breztri], 120 ACTUAT formoterol fumarate 0.0048 MG/ACTUAT / glycopyrrolate 0.009 MG/ACTUAT Metered Dose Inhaler [Bevespi], 120 ACTUAT formoterol fumarate 0.005 MG/ACTUAT / mometasone furoate 0.05 MG/ACTUAT Metered Dose Inhaler [Dulera]
+Used in brands: Bevespi, Breyna, Breztri, Duaklir, Dulera, Perforomist, Symbicort, Trimbow
+---
+
+[Document 3 | ID: doc_1dd2f45295c53e02 | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Arformoterol (precise forms: arformoterol tartrate).
+Drug B: Terfenadine.
+Reported interaction categories and severity levels:
+- Interaction involving respiratory system drugs: Moderate.
+Source: DDInter (ddinter_downloads_code_R.csv).
+
+---
+Ingredient: arformoterol
+Used in products: arformoterol 0.0075 MG/ML Inhalation Solution [Brovana]
+Used in brands: Brovana
+---
+
+[Document 4 | ID: doc_4ce6e1318b02f567 | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Terfenadine.
+Drug B: Formoterol (precise forms: formoterol fumarate, formoterol fumarate dihydrate).
+Reported interaction categories and severity levels:
+- Interaction involving respiratory system drugs: Moderate.
+Source: DDInter (ddinter_downloads_code_R.csv).
+
+---
+Ingredient: formoterol
+Used in products: 120 ACTUAT beclomethasone dipropionate 0.086 MG/ACTUAT / formoterol fumarate 0.0049 MG/ACTUAT / glycopyrrolate 0.0106 MG/ACTUAT Metered Dose Inhaler [Trimbow], 120 ACTUAT beclomethasone dipropionate 0.172 MG/ACTUAT / formoterol fumarate 0.0049 MG/ACTUAT / glycopyrrolate 0.0106 MG/ACTUAT Metered Dose Inhaler [Trimbow], 120 ACTUAT budesonide 0.08 MG/ACTUAT / formoterol fumarate 0.0045 MG/ACTUAT Metered Dose Inhaler [Breyna], 120 ACTUAT budesonide 0.08 MG/ACTUAT / formoterol fumarate 0.0045 MG/ACTUAT Metered Dose Inhaler [Symbicort], 120 ACTUAT budesonide 0.16 MG/ACTUAT / formoterol fumarate 0.0045 MG/ACTUAT Metered Dose Inhaler [Breyna], 120 ACTUAT budesonide 0.16 MG/ACTUAT / formoterol fumarate 0.0045 MG/ACTUAT Metered Dose Inhaler [Symbicort], 120 ACTUAT budesonide 0.16 MG/ACTUAT / formoterol fumarate 0.0048 MG/ACTUAT / glycopyrrolate 0.009 MG/ACTUAT Metered Dose Inhaler [Breztri], 120 ACTUAT budesonide 0.16 MG/ACTUAT / formoterol fumarate 0.0048 MG/ACTUAT / glycopyrrolate 0.018 MG/ACTUAT Metered Dose Inhaler [Breztri], 120 ACTUAT formoterol fumarate 0.0048 MG/ACTUAT / glycopyrrolate 0.009 MG/ACTUAT Metered Dose Inhaler [Bevespi], 120 ACTUAT formoterol fumarate 0.005 MG/ACTUAT / mometasone furoate 0.05 MG/ACTUAT Metered Dose Inhaler [Dulera]
+Used in brands: Bevespi, Breyna, Breztri, Duaklir, Dulera, Perforomist, Symbicort, Trimbow
+---
+
+[Document 5 | ID: doc_462bada225ce22ce | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Arformoterol (precise forms: arformoterol tartrate).
+Drug B: Abarelix.
+Reported interaction categories and severity levels:
+- Interaction involving antineoplastic and immunomodulating agents drugs: Moderate.
+Source: DDInter (ddinter_downloads_code_L.csv).
+
+---
+Ingredient: arformoterol
+Used in products: arformoterol 0.0075 MG/ML Inhalation Solution [Brovana]
+Used in brands: Brovana
+---
+
+[Document 6 | ID: doc_dcde21ac6b41c8e4 | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Mazindol.
+Drug B: Arformoterol (precise forms: arformoterol tartrate).
+Reported interaction categories and severity levels:
+- Interaction involving alimentary tract and metabolism drugs: Moderate.
+Source: DDInter (ddinter_downloads_code_A.csv).
+
+---
+Ingredient: arformoterol
+Used in products: arformoterol 0.0075 MG/ML Inhalation Solution [Brovana]
+Used in brands: Brovana
+---",There are documented interactions between arformoterol and fenfluramine (moderate severity) and between arformoterol and terfenadine (moderate severity). The interaction between terfenadine and fenfluramine is noted but lacks specific severity information.,1,arformoterol + fenfluramine (Moderate); arformoterol + terfenadine (Moderate); terfenadine + fenfluramine (Unknown),,,
+AUDIT_037,A patient is currently taking clarithromycin. What are the potential drug interaction risks if sibutramine is co-prescribed?,"[Document 1 | ID: doc_859802eaebc79723 | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Sibutramine (precise forms: sibutramine hydrochloride, sibutramine hydrochloride monohydrate).
+Drug B: Clarithromycin.
+Reported interaction categories and severity levels:
+- Interaction involving alimentary tract and metabolism drugs: Minor.
+Source: DDInter (ddinter_downloads_code_A.csv).
+
+---
+Ingredient: clarithromycin
+Used in products: clarithromycin 500 MG Oral Tablet [Biaxin]
+Used in brands: Biaxin
+---
+
+[Document 2 | ID: doc_a6f587f1a8221124 | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Sibutramine (precise forms: sibutramine hydrochloride, sibutramine hydrochloride monohydrate).
+Drug B: Telithromycin.
+Reported interaction categories and severity levels:
+- Interaction involving alimentary tract and metabolism drugs: Moderate.
+Source: DDInter (ddinter_downloads_code_A.csv).
+
+[Document 3 | ID: doc_ffcdd5e1f3db2dfe | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Sibutramine (precise forms: sibutramine hydrochloride, sibutramine hydrochloride monohydrate).
+Drug B: Cyclizine (precise forms: cyclizine hydrochloride, cyclizine lactate, cyclizine tartrate).
+Reported interaction categories and severity levels:
+- Interaction involving alimentary tract and metabolism drugs: Moderate.
+- Interaction involving respiratory system drugs: Moderate.
+Source: DDInter (ddinter_downloads_code_A.csv; ddinter_downloads_code_R.csv).
+
+[Document 4 | ID: doc_493964e1c0755004 | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Sibutramine (precise forms: sibutramine hydrochloride, sibutramine hydrochloride monohydrate).
+Drug B: Thiothixene (precise forms: thiothixene hydrochloride; aliases: tiotixene).
+Reported interaction categories and severity levels:
+- Interaction involving alimentary tract and metabolism drugs: Moderate.
+Source: DDInter (ddinter_downloads_code_A.csv).
+
+[Document 5 | ID: doc_1843e987d2c8de43 | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Sibutramine (precise forms: sibutramine hydrochloride, sibutramine hydrochloride monohydrate).
+Drug B: Ethotoin.
+Reported interaction categories and severity levels:
+- Interaction involving alimentary tract and metabolism drugs: Moderate.
+Source: DDInter (ddinter_downloads_code_A.csv).
+
+[Document 6 | ID: doc_94ce48ca280b1d20 | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Sibutramine (precise forms: sibutramine hydrochloride, sibutramine hydrochloride monohydrate).
+Drug B: Amoxapine.
+Reported interaction categories and severity levels:
+- Interaction involving alimentary tract and metabolism drugs: Major.
+Source: DDInter (ddinter_downloads_code_A.csv).","There is a documented minor interaction between sibutramine and clarithromycin, categorized under alimentary tract and metabolism drugs.",1,sibutramine hydrochloride + clarithromycin (Minor),,,
+AUDIT_038,"Please evaluate the interaction risks for a multi-drug regimen consisting of enoxaparin, eprosartan, and eptifibatide.","[Document 1 | ID: doc_76eaf9ab3ff52d18 | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Enoxaparin (precise forms: enoxaparin sodium).
+Drug B: Eptifibatide.
+Reported interaction categories and severity levels:
+- Interaction involving blood and blood forming organs drugs: Major.
+Source: DDInter (ddinter_downloads_code_B.csv).
+
+---
+Ingredient: enoxaparin
+Used in products: 0.3 ML enoxaparin sodium 100 MG/ML Prefilled Syringe [Lovenox], 0.4 ML enoxaparin sodium 100 MG/ML Prefilled Syringe [Lovenox], 0.6 ML enoxaparin sodium 100 MG/ML Prefilled Syringe [Lovenox], 0.8 ML enoxaparin sodium 100 MG/ML Prefilled Syringe [Lovenox], 0.8 ML enoxaparin sodium 150 MG/ML Prefilled Syringe [Lovenox], 1 ML enoxaparin sodium 100 MG/ML Prefilled Syringe [Lovenox], 1 ML enoxaparin sodium 150 MG/ML Prefilled Syringe [Lovenox], enoxaparin sodium 100 MG/ML Injectable Solution [Lovenox]
+Used in brands: Lovenox
+---
+
+[Document 2 | ID: doc_5f08a5443c6a5ad3 | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Enoxaparin (precise forms: enoxaparin sodium).
+Drug B: Eprosartan (precise forms: eprosartan mesylate).
+Reported interaction categories and severity levels:
+- Interaction involving blood and blood forming organs drugs: Moderate.
+Source: DDInter (ddinter_downloads_code_B.csv).
+
+---
+Ingredient: enoxaparin
+Used in products: 0.3 ML enoxaparin sodium 100 MG/ML Prefilled Syringe [Lovenox], 0.4 ML enoxaparin sodium 100 MG/ML Prefilled Syringe [Lovenox], 0.6 ML enoxaparin sodium 100 MG/ML Prefilled Syringe [Lovenox], 0.8 ML enoxaparin sodium 100 MG/ML Prefilled Syringe [Lovenox], 0.8 ML enoxaparin sodium 150 MG/ML Prefilled Syringe [Lovenox], 1 ML enoxaparin sodium 100 MG/ML Prefilled Syringe [Lovenox], 1 ML enoxaparin sodium 150 MG/ML Prefilled Syringe [Lovenox], enoxaparin sodium 100 MG/ML Injectable Solution [Lovenox]
+Used in brands: Lovenox
+---
+
+[Document 3 | ID: doc_597d725777004896 | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Choline salicylate (form of choline).
+Drug B: Enoxaparin (precise forms: enoxaparin sodium).
+Reported interaction categories and severity levels:
+- Interaction involving blood and blood forming organs drugs: Moderate.
+Source: DDInter (ddinter_downloads_code_B.csv).
+
+---
+Ingredient: enoxaparin
+Used in products: 0.3 ML enoxaparin sodium 100 MG/ML Prefilled Syringe [Lovenox], 0.4 ML enoxaparin sodium 100 MG/ML Prefilled Syringe [Lovenox], 0.6 ML enoxaparin sodium 100 MG/ML Prefilled Syringe [Lovenox], 0.8 ML enoxaparin sodium 100 MG/ML Prefilled Syringe [Lovenox], 0.8 ML enoxaparin sodium 150 MG/ML Prefilled Syringe [Lovenox], 1 ML enoxaparin sodium 100 MG/ML Prefilled Syringe [Lovenox], 1 ML enoxaparin sodium 150 MG/ML Prefilled Syringe [Lovenox], enoxaparin sodium 100 MG/ML Injectable Solution [Lovenox]
+Used in brands: Lovenox
+---
+
+[Document 4 | ID: doc_b80fa93f8a3e17f7 | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Valsartan.
+Drug B: Enoxaparin (precise forms: enoxaparin sodium).
+Reported interaction categories and severity levels:
+- Interaction involving blood and blood forming organs drugs: Moderate.
+Source: DDInter (ddinter_downloads_code_B.csv).
+
+---
+Ingredient: valsartan
+Used in products: amlodipine 10 MG / hydrochlorothiazide 12.5 MG / valsartan 160 MG Oral Tablet [Exforge HCT], amlodipine 10 MG / hydrochlorothiazide 25 MG / valsartan 160 MG Oral Tablet [Exforge HCT], amlodipine 10 MG / hydrochlorothiazide 25 MG / valsartan 320 MG Oral Tablet [Exforge HCT], amlodipine 10 MG / valsartan 160 MG Oral Tablet [Exforge], amlodipine 10 MG / valsartan 320 MG Oral Tablet [Exforge], amlodipine 5 MG / hydrochlorothiazide 12.5 MG / valsartan 160 MG Oral Tablet [Exforge HCT], amlodipine 5 MG / hydrochlorothiazide 25 MG / valsartan 160 MG Oral Tablet [Exforge HCT], amlodipine 5 MG / valsartan 160 MG Oral Tablet [Exforge], amlodipine 5 MG / valsartan 320 MG Oral Tablet [Exforge], hydrochlorothiazide 12.5 MG / valsartan 160 MG Oral Tablet [Diovan HCT]
+Used in brands: Byvalson, Diovan, Diovan HCT, Entresto, Exforge, Exforge HCT
+---
+
+---
+Ingredient: enoxaparin
+Used in products: 0.3 ML enoxaparin sodium 100 MG/ML Prefilled Syringe [Lovenox], 0.4 ML enoxaparin sodium 100 MG/ML Prefilled Syringe [Lovenox], 0.6 ML enoxaparin sodium 100 MG/ML Prefilled Syringe [Lovenox], 0.8 ML enoxaparin sodium 100 MG/ML Prefilled Syringe [Lovenox], 0.8 ML enoxaparin sodium 150 MG/ML Prefilled Syringe [Lovenox], 1 ML enoxaparin sodium 100 MG/ML Prefilled Syringe [Lovenox], 1 ML enoxaparin sodium 150 MG/ML Prefilled Syringe [Lovenox], enoxaparin sodium 100 MG/ML Injectable Solution [Lovenox]
+Used in brands: Lovenox
+---
+
+[Document 5 | ID: doc_826f1d9f632419be | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Telmisartan.
+Drug B: Enoxaparin (precise forms: enoxaparin sodium).
+Reported interaction categories and severity levels:
+- Interaction involving blood and blood forming organs drugs: Moderate.
+Source: DDInter (ddinter_downloads_code_B.csv).
+
+---
+Ingredient: telmisartan
+Used in products: amlodipine 1.25 MG / indapamide 0.625 MG / telmisartan 10 MG Oral Tablet [Widaplik], amlodipine 10 MG / telmisartan 40 MG Oral Tablet [Twynsta], amlodipine 10 MG / telmisartan 80 MG Oral Tablet [Twynsta], amlodipine 2.5 MG / indapamide 1.25 MG / telmisartan 20 MG Oral Tablet [Widaplik], amlodipine 5 MG / indapamide 2.5 MG / telmisartan 40 MG Oral Tablet [Widaplik], amlodipine 5 MG / telmisartan 40 MG Oral Tablet [Twynsta], amlodipine 5 MG / telmisartan 80 MG Oral Tablet [Twynsta], hydrochlorothiazide 12.5 MG / telmisartan 40 MG Oral Tablet [Micardis-HCT], hydrochlorothiazide 12.5 MG / telmisartan 80 MG Oral Tablet [Micardis-HCT], hydrochlorothiazide 25 MG / telmisartan 80 MG Oral Tablet [Micardis-HCT]
+Used in brands: Micardis, Micardis-HCT, Semintra, Twynsta, Widaplik
+---
+
+---
+Ingredient: enoxaparin
+Used in products: 0.3 ML enoxaparin sodium 100 MG/ML Prefilled Syringe [Lovenox], 0.4 ML enoxaparin sodium 100 MG/ML Prefilled Syringe [Lovenox], 0.6 ML enoxaparin sodium 100 MG/ML Prefilled Syringe [Lovenox], 0.8 ML enoxaparin sodium 100 MG/ML Prefilled Syringe [Lovenox], 0.8 ML enoxaparin sodium 150 MG/ML Prefilled Syringe [Lovenox], 1 ML enoxaparin sodium 100 MG/ML Prefilled Syringe [Lovenox], 1 ML enoxaparin sodium 150 MG/ML Prefilled Syringe [Lovenox], enoxaparin sodium 100 MG/ML Injectable Solution [Lovenox]
+Used in brands: Lovenox
+---
+
+[Document 6 | ID: doc_5b40d4257c6d16c7 | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Mefenamic acid (form of mefenamate).
+Drug B: Enoxaparin (precise forms: enoxaparin sodium).
+Reported interaction categories and severity levels:
+- Interaction involving blood and blood forming organs drugs: Major.
+Source: DDInter (ddinter_downloads_code_B.csv).
+
+---
+Ingredient: enoxaparin
+Used in products: 0.3 ML enoxaparin sodium 100 MG/ML Prefilled Syringe [Lovenox], 0.4 ML enoxaparin sodium 100 MG/ML Prefilled Syringe [Lovenox], 0.6 ML enoxaparin sodium 100 MG/ML Prefilled Syringe [Lovenox], 0.8 ML enoxaparin sodium 100 MG/ML Prefilled Syringe [Lovenox], 0.8 ML enoxaparin sodium 150 MG/ML Prefilled Syringe [Lovenox], 1 ML enoxaparin sodium 100 MG/ML Prefilled Syringe [Lovenox], 1 ML enoxaparin sodium 150 MG/ML Prefilled Syringe [Lovenox], enoxaparin sodium 100 MG/ML Injectable Solution [Lovenox]
+Used in brands: Lovenox
+---","There are documented interactions between enoxaparin and both eptifibatide (major severity) and eprosartan (moderate severity). Therefore, caution is advised when using this multi-drug regimen.",1,enoxaparin sodium + eptifibatide (Major); enoxaparin sodium + eprosartan mesylate (Moderate),,,
+AUDIT_039,"Can doxycycline, isosorbide, and promethazine be safely co-administered, and are there any documented pairwise interactions between them?","[Document 1 | ID: doc_e05febf6c5127f4c | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Promethazine (precise forms: promethazine dioxide, promethazine hydrobromide, promethazine hydrochloride).
+Drug B: Doxycycline (precise forms: doxycycline anhydrous, doxycycline calcium, doxycycline hyclate, doxycycline hydrochloride, doxycycline monohydrate).
+Reported interaction categories and severity levels:
+- Interaction involving alimentary tract and metabolism drugs: Unknown.
+- Interaction involving dermatologicals drugs: Unknown.
+- Interaction involving respiratory system drugs: Unknown.
+- Interaction involving various drugs: Unknown.
+Source: DDInter (ddinter_downloads_code_A.csv; ddinter_downloads_code_D.csv; ddinter_downloads_code_R.csv; ddinter_downloads_code_V.csv).
+
+---
+Ingredient: promethazine
+Used in products: 1 ML promethazine hydrochloride 25 MG/ML Injection [Phenergan], 1 ML promethazine hydrochloride 50 MG/ML Injection [Phenergan], promethazine hydrochloride 12.5 MG Rectal Suppository [Phenergan], promethazine hydrochloride 12.5 MG Rectal Suppository [Promethegan], promethazine hydrochloride 25 MG Rectal Suppository [Phenadoz], promethazine hydrochloride 25 MG Rectal Suppository [Promethegan], promethazine hydrochloride 50 MG Rectal Suppository [Promethegan]
+Used in brands: Phenadoz, Phenergan, Promethegan
+---
+
+---
+Ingredient: doxycycline
+Used in products: doxycycline anhydrous 40 MG Delayed Release Oral Capsule [Oracea], doxycycline hyclate 100 MG Injection [Doxy], doxycycline hyclate 100 MG Oral Capsule [Morgidox], doxycycline hyclate 100 MG Oral Capsule [Vibramycin], doxycycline hyclate 120 MG Delayed Release Oral Tablet [Doryx], doxycycline hyclate 150 MG Delayed Release Oral Tablet [Doryx], doxycycline hyclate 150 MG Oral Tablet [Acticlate], doxycycline hyclate 20 MG Oral Tablet [Alodox], doxycycline hyclate 20 MG Oral Tablet [Periostat], doxycycline hyclate 200 MG Delayed Release Oral Tablet [Doryx]
+Used in brands: Acticlate, Adoxa, Alodox, Avidoxy, Doryx, Doxy, Mondoxyne, Monodox, Morgidox, Okebo
+---
+
+[Document 2 | ID: doc_92891b75ab7e8ada | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Doxycycline (precise forms: doxycycline anhydrous, doxycycline calcium, doxycycline hyclate, doxycycline hydrochloride, doxycycline monohydrate).
+Drug B: Isosorbide (precise forms: dimethyl isosorbide, isosorbide mononitrate).
+Reported interaction categories and severity levels:
+- Interaction involving alimentary tract and metabolism drugs: Minor.
+Source: DDInter (ddinter_downloads_code_A.csv).
+
+---
+Ingredient: doxycycline
+Used in products: doxycycline anhydrous 40 MG Delayed Release Oral Capsule [Oracea], doxycycline hyclate 100 MG Injection [Doxy], doxycycline hyclate 100 MG Oral Capsule [Morgidox], doxycycline hyclate 100 MG Oral Capsule [Vibramycin], doxycycline hyclate 120 MG Delayed Release Oral Tablet [Doryx], doxycycline hyclate 150 MG Delayed Release Oral Tablet [Doryx], doxycycline hyclate 150 MG Oral Tablet [Acticlate], doxycycline hyclate 20 MG Oral Tablet [Alodox], doxycycline hyclate 20 MG Oral Tablet [Periostat], doxycycline hyclate 200 MG Delayed Release Oral Tablet [Doryx]
+Used in brands: Acticlate, Adoxa, Alodox, Avidoxy, Doryx, Doxy, Mondoxyne, Monodox, Morgidox, Okebo
+---
+
+[Document 3 | ID: doc_5d148552451acc8c | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Doxycycline (precise forms: doxycycline anhydrous, doxycycline calcium, doxycycline hyclate, doxycycline hydrochloride, doxycycline monohydrate).
+Drug B: Isosorbide mononitrate (form of isosorbide).
+Reported interaction categories and severity levels:
+- Interaction involving alimentary tract and metabolism drugs: Unknown.
+Source: DDInter (ddinter_downloads_code_A.csv).
+
+---
+Ingredient: doxycycline
+Used in products: doxycycline anhydrous 40 MG Delayed Release Oral Capsule [Oracea], doxycycline hyclate 100 MG Injection [Doxy], doxycycline hyclate 100 MG Oral Capsule [Morgidox], doxycycline hyclate 100 MG Oral Capsule [Vibramycin], doxycycline hyclate 120 MG Delayed Release Oral Tablet [Doryx], doxycycline hyclate 150 MG Delayed Release Oral Tablet [Doryx], doxycycline hyclate 150 MG Oral Tablet [Acticlate], doxycycline hyclate 20 MG Oral Tablet [Alodox], doxycycline hyclate 20 MG Oral Tablet [Periostat], doxycycline hyclate 200 MG Delayed Release Oral Tablet [Doryx]
+Used in brands: Acticlate, Adoxa, Alodox, Avidoxy, Doryx, Doxy, Mondoxyne, Monodox, Morgidox, Okebo
+---","There are documented interactions between doxycycline and isosorbide, classified as minor, and between promethazine and doxycycline, classified as unknown. Therefore, caution is advised when co-administering these medications.",1,doxycycline + isosorbide (Minor); promethazine + doxycycline (Unknown),,,
+AUDIT_040,Please evaluate the drug interaction profile for a patient concurrently prescribed berotralstat and Rubraca.,"Question:
+Please evaluate the drug interaction profile for a patient concurrently prescribed berotralstat and Rubraca.
+
+Nodes:
+(2467540, Ingredient, berotralstat)
+(1862585, Brand, Rubraca)
+(ddi_f0eeac9d17dc9856, DDI, Major)
+(1862579, Ingredient, rucaparib)
+(1862595, Product, rucaparib 200 MG Oral Tablet [Rubraca])
+
+Edges:
+(ddi_f0eeac9d17dc9856, HAS_PARTICIPANT, 2467540)
+(ddi_f0eeac9d17dc9856, HAS_PARTICIPANT, 1862579)
+(1862595, HAS_INGREDIENT, 1862579)
+(1862585, HAS_PRODUCT, 1862595)
+
+Interactions:
+(berotralstat, rucaparib, Major, DDInter 2.0, Categories: Interaction involving antineoplastic and immunomodulating agents drugs)","There is a documented major interaction between berotralstat and rucaparib (the active ingredient in Rubraca), categorized as involving antineoplastic and immunomodulating agents.",1,berotralstat + rucaparib (Major),,,
+AUDIT_041,"Assess pairwise drug interaction risks among clozapine, Xpovio, and Egrifta in a polypharmacy regimen.","[Document 1 | ID: doc_76d72e541129aa8a | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Selinexor.
+Drug B: Clozapine.
+Reported interaction categories and severity levels:
+- Interaction involving antineoplastic and immunomodulating agents drugs: Major.
+Source: DDInter (ddinter_downloads_code_L.csv).
+
+---
+Ingredient: selinexor
+Used in products: selinexor 10 MG Oral Tablet [Xpovio], selinexor 20 MG Oral Tablet [Xpovio], selinexor 40 MG Oral Tablet [Xpovio], selinexor 50 MG Oral Tablet [Xpovio], selinexor 60 MG Oral Tablet [Xpovio], selinexor 80 MG Oral Tablet [Xpovio]
+Used in brands: Xpovio
+---
+
+---
+Ingredient: clozapine
+Used in products: clozapine 100 MG Oral Tablet [Clozaril], clozapine 200 MG Oral Tablet [Clozaril], clozapine 25 MG Oral Tablet [Clozaril], clozapine 50 MG Oral Tablet [Clozaril], clozapine 50 MG/ML Oral Suspension [Versacloz]
+Used in brands: Clozaril, Versacloz
+---
+
+[Document 2 | ID: doc_7b1ccf03043fc75c | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Selinexor.
+Drug B: Hepatitis A Vaccine.
+Reported interaction categories and severity levels:
+- Interaction involving antineoplastic and immunomodulating agents drugs: Moderate.
+Source: DDInter (ddinter_downloads_code_L.csv).
+
+---
+Ingredient: selinexor
+Used in products: selinexor 10 MG Oral Tablet [Xpovio], selinexor 20 MG Oral Tablet [Xpovio], selinexor 40 MG Oral Tablet [Xpovio], selinexor 50 MG Oral Tablet [Xpovio], selinexor 60 MG Oral Tablet [Xpovio], selinexor 80 MG Oral Tablet [Xpovio]
+Used in brands: Xpovio
+---
+
+[Document 3 | ID: doc_0534fd5eb9ccc54a | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Selinexor.
+Drug B: Influenza A virus A/Vietnam/1194/2004 (H5N1) antigen (formaldehyde inactivated).
+Reported interaction categories and severity levels:
+- Interaction involving antineoplastic and immunomodulating agents drugs: Moderate.
+Source: DDInter (ddinter_downloads_code_L.csv).
+
+---
+Ingredient: selinexor
+Used in products: selinexor 10 MG Oral Tablet [Xpovio], selinexor 20 MG Oral Tablet [Xpovio], selinexor 40 MG Oral Tablet [Xpovio], selinexor 50 MG Oral Tablet [Xpovio], selinexor 60 MG Oral Tablet [Xpovio], selinexor 80 MG Oral Tablet [Xpovio]
+Used in brands: Xpovio
+---",There is a documented major interaction between selinexor (Xpovio) and clozapine. No interaction information was found for Egrifta in the provided evidence.,1,selinexor + clozapine (Major),,,
+AUDIT_042,"Can talimogene laherparepvec and trastuzumab deruxtecan be safely administered together, and are there any known drug-drug interactions?","Question:
+Can talimogene laherparepvec and trastuzumab deruxtecan be safely administered together, and are there any known drug-drug interactions?
+
+Nodes:
+(1721264, PreciseIngredient, talimogene laherparepvec)
+(2267582, PreciseIngredient, trastuzumab deruxtecan)
+(ddi_adaf921ae51a284f, DDI, Major)
+(224905, Ingredient, trastuzumab)
+(ddi_ae07789965547711, DDI, Major)
+
+Edges:
+(ddi_adaf921ae51a284f, HAS_PARTICIPANT, 1721264)
+(ddi_adaf921ae51a284f, HAS_PARTICIPANT, 224905)
+(2267582, FORM_OF, 224905)
+(ddi_ae07789965547711, HAS_PARTICIPANT, 1721264)
+(ddi_ae07789965547711, HAS_PARTICIPANT, 2267582)
+
+Interactions:
+(talimogene laherparepvec, trastuzumab deruxtecan, Major, DDInter 2.0, Categories: Interaction involving antineoplastic and immunomodulating agents drugs)
+(talimogene laherparepvec, trastuzumab, Major, DDInter 2.0, Categories: Interaction involving antineoplastic and immunomodulating agents drugs)","There are documented major interactions between talimogene laherparepvec and trastuzumab deruxtecan, indicating that they may not be safely administered together. Additionally, there is a major interaction with trastuzumab as well.",1,talimogene laherparepvec + trastuzumab deruxtecan (Major); talimogene laherparepvec + trastuzumab (Major),,,
+AUDIT_043,"Please evaluate the interaction risks for a multi-drug regimen consisting of chlordiazepoxide, dexamethasone, and nabilone.","Question:
+Please evaluate the interaction risks for a multi-drug regimen consisting of chlordiazepoxide, dexamethasone, and nabilone.
+
+Nodes:
+(2356, Ingredient, chlordiazepoxide)
+(3264, Ingredient, dexamethasone)
+(31447, Ingredient, nabilone)
+(ddi_058b3b4f0344b1a8, DDI, Unknown)
+(ddi_26f30bdbc0f43c17, DDI, Moderate)
+(22694, PreciseIngredient, dexamethasone trimethyl acetate)
+(48933, PreciseIngredient, dexamethasone sodium phosphate)
+(235486, PreciseIngredient, dexamethasone phosphate)
+(22690, PreciseIngredient, dexamethasone acetate)
+(2378841, PreciseIngredient, dexamethasone acetate anhydrous)
+(3265, PreciseIngredient, dexamethasone isonicotinate)
+
+Edges:
+(ddi_058b3b4f0344b1a8, HAS_PARTICIPANT, 2356)
+(ddi_058b3b4f0344b1a8, HAS_PARTICIPANT, 3264)
+(ddi_26f30bdbc0f43c17, HAS_PARTICIPANT, 2356)
+(ddi_26f30bdbc0f43c17, HAS_PARTICIPANT, 31447)
+(22694, FORM_OF, 3264)
+(48933, FORM_OF, 3264)
+(235486, FORM_OF, 3264)
+(22690, FORM_OF, 3264)
+(2378841, FORM_OF, 3264)
+(3265, FORM_OF, 3264)
+
+Interactions:
+(chlordiazepoxide, dexamethasone, Unknown, DDInter 2.0, Categories: Interaction involving alimentary tract and metabolism drugs; Interaction involving dermatologicals drugs; Interaction involving respiratory system drugs; Interaction involving systemic hormonal preparations, excluding sex hormones and insulins drugs)
+(chlordiazepoxide, nabilone, Moderate, DDInter 2.0, Categories: Interaction involving alimentary tract and metabolism drugs)
+
+Pairwise Retrieval Status:
+(chlordiazepoxide, dexamethasone, DDI_FOUND)
+(chlordiazepoxide, nabilone, DDI_FOUND)
+(dexamethasone, nabilone, NO_DDI_FOUND_IN_RETRIEVAL)",The multi-drug regimen has documented interactions between chlordiazepoxide and dexamethasone (severity: Unknown) and between chlordiazepoxide and nabilone (severity: Moderate). No interaction was found between dexamethasone and nabilone.,1,chlordiazepoxide + dexamethasone (Unknown); chlordiazepoxide + nabilone (Moderate),,,
+AUDIT_044,"What drug-drug interactions should a clinician watch for when administering Perforomist, Niaspan, and Trental together?","[Document 1 | ID: doc_95f28f5918b32829 | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Niacin (precise forms: nicotinic acid benzyl ester, nicotinic acid propyl ester, zinc nicotinate).
+Drug B: Pentoxifylline.
+Reported interaction categories and severity levels:
+- Interaction involving respiratory system drugs: Unknown.
+Source: DDInter (ddinter_downloads_code_R.csv).
+
+---
+Ingredient: niacin
+Used in products: 24 HR niacin 1000 MG Extended Release Oral Tablet [Niaspan], 24 HR niacin 500 MG Extended Release Oral Tablet [Niaspan], ascorbic acid 100 MG / biotin 0.3 MG / calcium pantothenate 0.3 MG / ferrous bisglycinate 65 MG / folic acid 1 MG / formic acid 155 MG / iron-dextran complex 65 MG / niacin 25 MG / pyridoxine hydrochloride 30 MG / riboflavin 5 MG / thiamine hydrochloride 5 MG / vitamin B12 0.01 MG Oral Tablet [Irospan Tablet], ascorbic acid 210 MG / biotin 0.3 MG / calcium pantothenate 7 MG / copper sulfate 0.8 MG / ferrous fumarate 130 MG / folic acid 1 MG / magnesium sulfate 6.9 MG / manganese sulfate 1.3 MG / niacin 20 MG / polysaccharide iron complex 92.4 MG / pyridoxine hydrochloride 25 MG / riboflavin 5 MG / thiamine mononitrate 5 MG / vitamin B12 0.01 MG / zinc sulfate 18.2 MG Oral Capsule [Concept OB], ascorbic acid 30 MG / cholecalciferol 1000 UNT / cuprous oxide 2 MG / folic acid 1 MG / magnesium oxide 20 MG / niacin 15 MG / polysaccharide iron complex 29 MG / potassium iodide 0.15 MG / pyridoxine hydrochloride 2.5 MG / riboflavin 1.8 MG / thiamine mononitrate 1.6 MG / vitamin A 1100 UNT / vitamin B12 0.012 MG / vitamin E 20 UNT / zinc oxide 25 MG Oral Capsule [Vitafol-One], ascorbic acid 35 MG/ML / cholecalciferol 0.01 MG/ML / niacin 8 MG/ML / riboflavin 0.6 MG/ML / thiamine 0.5 MG/ML / vitamin A 0.45 MG/ML / vitamin B12 0.002 MG/ML / vitamin B6 0.4 MG/ML / vitamin E 2.25 MG/ML Oral Solution [Poly-Vi-Sol], ascorbic acid 40 MG / ferrous fumarate 62.5 MG / folic acid 1 MG / niacin 3 MG / polysaccharide iron complex 62.5 MG Oral Capsule [Folivane-F], ascorbic acid 60 MG / cholecalciferol 0.01 MG / folic acid 0.3 MG / niacin 13.5 MG / riboflavin 1.2 MG / sodium fluoride 2.2 MG / thiamine 1.05 MG / vitamin A 0.75 MG / vitamin B12 0.0045 MG / vitamin B6 1.05 MG / vitamin E 15 UNT Chewable Tablet [MVC-Fluoride], niacin 250 MG Extended Release Oral Tablet [Endur-Acin], niacin 250 MG Extended Release Oral Tablet [Slo-Niacin]
+Used in brands: Concept OB, Endur-Acin, Endur-Amide, Endur-Thine, Folivane-F, Irospan Tablet, MVC-Fluoride, Niacor, Niaspan, Poly-Vi-Sol
+---
+
+---
+Ingredient: pentoxifylline
+Used in products: pentoxifylline 400 MG Extended Release Oral Tablet [Trental]
+Used in brands: Trental
+---
+
+[Document 2 | ID: doc_63e4b734a5b0b7ad | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Pentoxifylline.
+Drug B: Stiripentol.
+Reported interaction categories and severity levels:
+- Interaction involving respiratory system drugs: Moderate.
+Source: DDInter (ddinter_downloads_code_R.csv).
+
+---
+Ingredient: pentoxifylline
+Used in products: pentoxifylline 400 MG Extended Release Oral Tablet [Trental]
+Used in brands: Trental
+---
+
+---
+Ingredient: stiripentol
+Used in products: stiripentol 250 MG Oral Capsule [Diacomit], stiripentol 250 MG Powder for Oral Suspension [Diacomit], stiripentol 500 MG Oral Capsule [Diacomit], stiripentol 500 MG Powder for Oral Suspension [Diacomit]
+Used in brands: Diacomit
+---
+
+[Document 3 | ID: doc_56388379e7e2d3f6 | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Pentoxifylline.
+Drug B: Bosentan (precise forms: bosentan anhydrous).
+Reported interaction categories and severity levels:
+- Interaction involving respiratory system drugs: Moderate.
+Source: DDInter (ddinter_downloads_code_R.csv).
+
+---
+Ingredient: pentoxifylline
+Used in products: pentoxifylline 400 MG Extended Release Oral Tablet [Trental]
+Used in brands: Trental
+---
+
+---
+Ingredient: bosentan
+Used in products: bosentan 125 MG Oral Tablet [Tracleer], bosentan 32 MG Tablet for Oral Suspension [Tracleer], bosentan 62.5 MG Oral Tablet [Tracleer]
+Used in brands: Tracleer
+---
+
+[Document 4 | ID: doc_dd43d140d47eaee2 | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Lactulose.
+Drug B: Pentoxifylline.
+Reported interaction categories and severity levels:
+- Interaction involving alimentary tract and metabolism drugs: Unknown.
+- Interaction involving respiratory system drugs: Unknown.
+Source: DDInter (ddinter_downloads_code_A.csv; ddinter_downloads_code_R.csv).
+
+---
+Ingredient: lactulose
+Used in products: lactulose 10000 MG Powder for Oral Solution [Kristalose], lactulose 20000 MG Powder for Oral Solution [Kristalose], lactulose 667 MG/ML Oral Solution [Constulose], lactulose 667 MG/ML Oral Solution [Enulose], lactulose 667 MG/ML Oral Solution [Generlac]
+Used in brands: Constulose, Enulose, Generlac, Kristalose
+---
+
+---
+Ingredient: pentoxifylline
+Used in products: pentoxifylline 400 MG Extended Release Oral Tablet [Trental]
+Used in brands: Trental
+---
+
+[Document 5 | ID: doc_aa5af8f5a30f9f62 | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Pentoxifylline.
+Drug B: Sevelamer (precise forms: sevelamer carbonate, sevelamer hydrochloride).
+Reported interaction categories and severity levels:
+- Interaction involving respiratory system drugs: Unknown.
+- Interaction involving various drugs: Unknown.
+Source: DDInter (ddinter_downloads_code_R.csv; ddinter_downloads_code_V.csv).
+
+---
+Ingredient: pentoxifylline
+Used in products: pentoxifylline 400 MG Extended Release Oral Tablet [Trental]
+Used in brands: Trental
+---
+
+---
+Ingredient: sevelamer
+Used in products: sevelamer carbonate 2400 MG Powder for Oral Suspension [Renvela], sevelamer carbonate 800 MG Oral Tablet [Renvela], sevelamer carbonate 800 MG Powder for Oral Suspension [Renvela], sevelamer hydrochloride 800 MG Oral Tablet [RenaGel]
+Used in brands: RenaGel, Renvela
+---
+
+[Document 6 | ID: doc_87267c44bfd8d2d4 | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Pentoxifylline.
+Drug B: Polythiazide.
+Reported interaction categories and severity levels:
+- Interaction involving respiratory system drugs: Moderate.
+Source: DDInter (ddinter_downloads_code_R.csv).
+
+---
+Ingredient: pentoxifylline
+Used in products: pentoxifylline 400 MG Extended Release Oral Tablet [Trental]
+Used in brands: Trental
+---","There is a documented interaction between niacin and pentoxifylline, categorized as unknown severity involving the respiratory system. No interactions were found for Perforomist in the provided evidence.",1,niacin + pentoxifylline (Unknown),,,
+AUDIT_045,"What drug-drug interactions should a clinician watch for when administering Leukeran, Nexium, and lomefloxacin together?","[Document 1 | ID: doc_78c66e3904cd0670 | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Lomefloxacin (precise forms: lomefloxacin hydrochloride).
+Drug B: Chlorambucil.
+Reported interaction categories and severity levels:
+- Interaction involving antineoplastic and immunomodulating agents drugs: Minor.
+Source: DDInter (ddinter_downloads_code_L.csv).
+
+---
+Ingredient: chlorambucil
+Used in products: chlorambucil 2 MG Oral Tablet [Leukeran]
+Used in brands: Leukeran
+---
+
+[Document 2 | ID: doc_8cc7f572e3f59aeb | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Lomefloxacin (precise forms: lomefloxacin hydrochloride).
+Drug B: Methyl aminolevulinate (topical).
+Reported interaction categories and severity levels:
+- Interaction involving antineoplastic and immunomodulating agents drugs: Moderate.
+Source: DDInter (ddinter_downloads_code_L.csv).
+
+[Document 3 | ID: doc_afa4328250661f75 | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Lomefloxacin (precise forms: lomefloxacin hydrochloride).
+Drug B: Oxaliplatin.
+Reported interaction categories and severity levels:
+- Interaction involving antineoplastic and immunomodulating agents drugs: Moderate.
+Source: DDInter (ddinter_downloads_code_L.csv).",There is a documented minor interaction between lomefloxacin hydrochloride and chlorambucil (Leukeran). No interactions involving Nexium were found in the provided evidence.,1,lomefloxacin hydrochloride + chlorambucil (Minor),,,
+AUDIT_046,Evaluate whether Celestone Soluspan has any significant interactions with terbutaline.,"[Document 1 | ID: doc_a1d4339aca7b742a | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Terbutaline (precise forms: terbutaline sulfate).
+Drug B: Betamethasone (precise forms: betamethasone acetate, betamethasone benzoate, betamethasone dipropionate, betamethasone dipropionate, augmented, betamethasone sodium phosphate, betamethasone valerate).
+Reported interaction categories and severity levels:
+- Interaction involving alimentary tract and metabolism drugs: Minor.
+- Interaction involving dermatologicals drugs: Minor.
+- Interaction involving respiratory system drugs: Minor.
+- Interaction involving systemic hormonal preparations, excluding sex hormones and insulins drugs: Minor.
+Source: DDInter (ddinter_downloads_code_A.csv; ddinter_downloads_code_D.csv; ddinter_downloads_code_H.csv; ddinter_downloads_code_R.csv).
+
+---
+Ingredient: betamethasone
+Used in products: Augmented betamethasone 0.0005 MG/MG Topical Ointment [Diprolene], betamethasone 0.001 MG/MG / clotrimazole 0.01 MG/MG / gentamicin 0.003 MG/MG Otic Ointment [Otomax], betamethasone 0.284 MG/ML / gentamicin 0.57 MG/ML Topical Spray [Genone], betamethasone 0.284 MG/ML / gentamicin 0.57 MG/ML Topical Spray [Gentacalm], betamethasone 0.284 MG/ML / gentamicin 0.57 MG/ML Topical Spray [GentaVed], betamethasone 0.5 MG/ML Topical Cream [Del-Beta], betamethasone 0.5 MG/ML Topical Lotion [Del-Beta], betamethasone 0.5 MG/ML Topical Spray [Sernivo], betamethasone 3 MG/ML / betamethasone acetate 3 MG/ML Injectable Suspension [Celestone Soluspan], betamethasone 6 MG/ML Injectable Suspension [Betavet]
+Used in brands: Attero, Betavet, Celestone Soluspan, Del-Beta, Diprolene, Duotic, Enstilar, Genone, Gentacalm, GentaVed
+---
+
+[Document 2 | ID: doc_ee26345a2c2bff78 | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Oxymetholone.
+Drug B: Betamethasone (precise forms: betamethasone acetate, betamethasone benzoate, betamethasone dipropionate, betamethasone dipropionate, augmented, betamethasone sodium phosphate, betamethasone valerate).
+Reported interaction categories and severity levels:
+- Interaction involving alimentary tract and metabolism drugs: Moderate.
+- Interaction involving dermatologicals drugs: Moderate.
+- Interaction involving respiratory system drugs: Moderate.
+- Interaction involving systemic hormonal preparations, excluding sex hormones and insulins drugs: Moderate.
+Source: DDInter (ddinter_downloads_code_A.csv; ddinter_downloads_code_D.csv; ddinter_downloads_code_H.csv; ddinter_downloads_code_R.csv).
+
+---
+Ingredient: betamethasone
+Used in products: Augmented betamethasone 0.0005 MG/MG Topical Ointment [Diprolene], betamethasone 0.001 MG/MG / clotrimazole 0.01 MG/MG / gentamicin 0.003 MG/MG Otic Ointment [Otomax], betamethasone 0.284 MG/ML / gentamicin 0.57 MG/ML Topical Spray [Genone], betamethasone 0.284 MG/ML / gentamicin 0.57 MG/ML Topical Spray [Gentacalm], betamethasone 0.284 MG/ML / gentamicin 0.57 MG/ML Topical Spray [GentaVed], betamethasone 0.5 MG/ML Topical Cream [Del-Beta], betamethasone 0.5 MG/ML Topical Lotion [Del-Beta], betamethasone 0.5 MG/ML Topical Spray [Sernivo], betamethasone 3 MG/ML / betamethasone acetate 3 MG/ML Injectable Suspension [Celestone Soluspan], betamethasone 6 MG/ML Injectable Suspension [Betavet]
+Used in brands: Attero, Betavet, Celestone Soluspan, Del-Beta, Diprolene, Duotic, Enstilar, Genone, Gentacalm, GentaVed
+---
+
+[Document 3 | ID: doc_e35ba881c0d1a5f2 | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Stanozolol.
+Drug B: Betamethasone (precise forms: betamethasone acetate, betamethasone benzoate, betamethasone dipropionate, betamethasone dipropionate, augmented, betamethasone sodium phosphate, betamethasone valerate).
+Reported interaction categories and severity levels:
+- Interaction involving alimentary tract and metabolism drugs: Moderate.
+- Interaction involving dermatologicals drugs: Moderate.
+- Interaction involving respiratory system drugs: Moderate.
+- Interaction involving systemic hormonal preparations, excluding sex hormones and insulins drugs: Moderate.
+Source: DDInter (ddinter_downloads_code_A.csv; ddinter_downloads_code_D.csv; ddinter_downloads_code_H.csv; ddinter_downloads_code_R.csv).
+
+---
+Ingredient: betamethasone
+Used in products: Augmented betamethasone 0.0005 MG/MG Topical Ointment [Diprolene], betamethasone 0.001 MG/MG / clotrimazole 0.01 MG/MG / gentamicin 0.003 MG/MG Otic Ointment [Otomax], betamethasone 0.284 MG/ML / gentamicin 0.57 MG/ML Topical Spray [Genone], betamethasone 0.284 MG/ML / gentamicin 0.57 MG/ML Topical Spray [Gentacalm], betamethasone 0.284 MG/ML / gentamicin 0.57 MG/ML Topical Spray [GentaVed], betamethasone 0.5 MG/ML Topical Cream [Del-Beta], betamethasone 0.5 MG/ML Topical Lotion [Del-Beta], betamethasone 0.5 MG/ML Topical Spray [Sernivo], betamethasone 3 MG/ML / betamethasone acetate 3 MG/ML Injectable Suspension [Celestone Soluspan], betamethasone 6 MG/ML Injectable Suspension [Betavet]
+Used in brands: Attero, Betavet, Celestone Soluspan, Del-Beta, Diprolene, Duotic, Enstilar, Genone, Gentacalm, GentaVed
+---","Celestone Soluspan, which contains betamethasone, has documented minor interactions with terbutaline. These interactions are categorized under alimentary tract and metabolism, dermatologicals, respiratory system, and systemic hormonal preparations.",1,terbutaline sulfate + betamethasone (Minor),,,
+AUDIT_047,"What drug-drug interactions, if any, should be monitored when administering Lithobid alongside sibutramine?","[Document 1 | ID: doc_99b3cedacfb44fd0 | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Lithium carbonate.
+Drug B: Sibutramine (precise forms: sibutramine hydrochloride, sibutramine hydrochloride monohydrate).
+Reported interaction categories and severity levels:
+- Interaction involving alimentary tract and metabolism drugs: Major.
+Source: DDInter (ddinter_downloads_code_A.csv).
+
+---
+Ingredient: lithium carbonate
+Used in products: lithium carbonate 300 MG Extended Release Oral Tablet [Lithobid]
+Used in brands: Lithobid
+---
+
+[Document 2 | ID: doc_7ad61d4ef9540515 | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Lithium carbonate.
+Drug B: Bupropion (precise forms: bupropion hydrobromide, bupropion hydrochloride).
+Reported interaction categories and severity levels:
+- Interaction involving alimentary tract and metabolism drugs: Major.
+Source: DDInter (ddinter_downloads_code_A.csv).
+
+---
+Ingredient: lithium carbonate
+Used in products: lithium carbonate 300 MG Extended Release Oral Tablet [Lithobid]
+Used in brands: Lithobid
+---
+
+---
+Ingredient: bupropion
+Used in products: 12 HR bupropion hydrochloride 100 MG Extended Release Oral Tablet [Wellbutrin], 12 HR bupropion hydrochloride 150 MG Extended Release Oral Tablet [Wellbutrin], 12 HR bupropion hydrochloride 200 MG Extended Release Oral Tablet [Wellbutrin], 12 HR bupropion hydrochloride 90 MG / naltrexone hydrochloride 8 MG Extended Release Oral Tablet [Contrave], 24 HR bupropion hydrobromide 174 MG Extended Release Oral Tablet [Aplenzin], 24 HR bupropion hydrobromide 348 MG Extended Release Oral Tablet [Aplenzin], 24 HR bupropion hydrobromide 522 MG Extended Release Oral Tablet [Aplenzin], 24 HR bupropion hydrochloride 150 MG Extended Release Oral Tablet [Wellbutrin], 24 HR bupropion hydrochloride 300 MG Extended Release Oral Tablet [Wellbutrin], 24 HR bupropion hydrochloride 450 MG Extended Release Oral Tablet [Forfivo]
+Used in brands: Aplenzin, Auvelity, Contrave, Forfivo, Wellbutrin
+---
+
+[Document 3 | ID: doc_9637518d5aaced6d | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Lithium carbonate.
+Drug B: Sunitinib (precise forms: sunitinib malate).
+Reported interaction categories and severity levels:
+- Interaction involving antineoplastic and immunomodulating agents drugs: Moderate.
+Source: DDInter (ddinter_downloads_code_L.csv).
+
+---
+Ingredient: lithium carbonate
+Used in products: lithium carbonate 300 MG Extended Release Oral Tablet [Lithobid]
+Used in brands: Lithobid
+---
+
+---
+Ingredient: sunitinib
+Used in products: sunitinib 12.5 MG Oral Capsule [Sutent], sunitinib 25 MG Oral Capsule [Sutent], sunitinib 37.5 MG Oral Capsule [Sutent], sunitinib 50 MG Oral Capsule [Sutent]
+Used in brands: Sutent
+---
+
+[Document 4 | ID: doc_a6f587f1a8221124 | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Sibutramine (precise forms: sibutramine hydrochloride, sibutramine hydrochloride monohydrate).
+Drug B: Telithromycin.
+Reported interaction categories and severity levels:
+- Interaction involving alimentary tract and metabolism drugs: Moderate.
+Source: DDInter (ddinter_downloads_code_A.csv).
+
+[Document 5 | ID: doc_9b0c152c1aad71ec | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Lithium carbonate.
+Drug B: Ioversol.
+Reported interaction categories and severity levels:
+- Interaction involving various drugs: Major.
+Source: DDInter (ddinter_downloads_code_V.csv).
+
+---
+Ingredient: lithium carbonate
+Used in products: lithium carbonate 300 MG Extended Release Oral Tablet [Lithobid]
+Used in brands: Lithobid
+---
+
+[Document 6 | ID: doc_6395a89935180090 | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Lixisenatide.
+Drug B: Sibutramine (precise forms: sibutramine hydrochloride, sibutramine hydrochloride monohydrate).
+Reported interaction categories and severity levels:
+- Interaction involving alimentary tract and metabolism drugs: Moderate.
+Source: DDInter (ddinter_downloads_code_A.csv).
+
+---
+Ingredient: lixisenatide
+Used in products: 3 ML insulin glargine 100 UNT/ML / lixisenatide 0.033 MG/ML Pen Injector [Soliqua]
+Used in brands: Soliqua
+---",There is a major drug-drug interaction between lithium carbonate (Lithobid) and sibutramine hydrochloride. This interaction falls under the category of alimentary tract and metabolism drugs.,1,lithium carbonate + sibutramine hydrochloride (Major),,,
+AUDIT_048,"Assess potential drug-drug interactions between Azo Urinary Pain Relief and ""0.5 ML tebentafusp-tebn 0.2 MG/ML Injection [Kimmtrak]"" in concurrent therapy.","[Document 1 | ID: doc_d0fd119acb18e2ff | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Peginterferon beta-1a.
+Drug B: Phenazopyridine (precise forms: phenazopyridine hydrochloride).
+Reported interaction categories and severity levels:
+- Interaction involving antineoplastic and immunomodulating agents drugs: Moderate.
+Source: DDInter (ddinter_downloads_code_L.csv).
+
+---
+Ingredient: peginterferon beta-1a
+Used in products: 0.5 ML peginterferon beta-1a 0.126 MG/ML Auto-Injector [Plegridy], 0.5 ML peginterferon beta-1a 0.126 MG/ML Prefilled Syringe [Plegridy], 0.5 ML peginterferon beta-1a 0.188 MG/ML Auto-Injector [Plegridy], 0.5 ML peginterferon beta-1a 0.188 MG/ML Prefilled Syringe [Plegridy], 0.5 ML peginterferon beta-1a 0.25 MG/ML Auto-Injector [Plegridy], 0.5 ML peginterferon beta-1a 0.25 MG/ML Prefilled Syringe [Plegridy]
+Used in brands: Plegridy
+---
+
+---
+Ingredient: phenazopyridine
+Used in products: phenazopyridine hydrochloride 100 MG Oral Tablet [Pyridium], phenazopyridine hydrochloride 200 MG Oral Tablet [Pyridium], phenazopyridine hydrochloride 95 MG Oral Tablet [Azo Urinary Pain Relief], phenazopyridine hydrochloride 95 MG Oral Tablet [Uristat], phenazopyridine hydrochloride 97.2 MG Oral Tablet [Baridium], phenazopyridine hydrochloride 97.5 MG Oral Tablet [Azo Urinary Pain Relief], phenazopyridine hydrochloride 99.5 MG Oral Tablet [Azo Urinary Pain Relief], phenazopyridine hydrochloride 99.5 MG Oral Tablet [Uricalm], phenazopyridine hydrochloride 99.5 MG Oral Tablet [Uristat]
+Used in brands: Azo Urinary Pain Relief, Baridium, Pyridium, Uricalm, Uristat
+---
+
+[Document 2 | ID: doc_ebaf74976cf52a04 | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Methotrexate (precise forms: methotrexate sodium).
+Drug B: Phenazopyridine (precise forms: phenazopyridine hydrochloride).
+Reported interaction categories and severity levels:
+- Interaction involving antineoplastic and immunomodulating agents drugs: Moderate.
+Source: DDInter (ddinter_downloads_code_L.csv).
+
+---
+Ingredient: methotrexate
+Used in products: 0.15 ML methotrexate 50 MG/ML Auto-Injector [Rasuvo], 0.2 ML methotrexate 50 MG/ML Auto-Injector [Rasuvo], 0.25 ML methotrexate 50 MG/ML Auto-Injector [Rasuvo], 0.3 ML methotrexate 25 MG/ML Prefilled Syringe [Reditrex], 0.3 ML methotrexate 50 MG/ML Auto-Injector [Rasuvo], 0.35 ML methotrexate 50 MG/ML Auto-Injector [Rasuvo], 0.4 ML methotrexate 25 MG/ML Auto-Injector [Otrexup], 0.4 ML methotrexate 25 MG/ML Prefilled Syringe [Reditrex], 0.4 ML methotrexate 31.3 MG/ML Auto-Injector [Otrexup], 0.4 ML methotrexate 37.5 MG/ML Auto-Injector [Otrexup]
+Used in brands: Jylamvo, Otrexup, Rasuvo, Reditrex, Trexall, Xatmep
+---
+
+---
+Ingredient: phenazopyridine
+Used in products: phenazopyridine hydrochloride 100 MG Oral Tablet [Pyridium], phenazopyridine hydrochloride 200 MG Oral Tablet [Pyridium], phenazopyridine hydrochloride 95 MG Oral Tablet [Azo Urinary Pain Relief], phenazopyridine hydrochloride 95 MG Oral Tablet [Uristat], phenazopyridine hydrochloride 97.2 MG Oral Tablet [Baridium], phenazopyridine hydrochloride 97.5 MG Oral Tablet [Azo Urinary Pain Relief], phenazopyridine hydrochloride 99.5 MG Oral Tablet [Azo Urinary Pain Relief], phenazopyridine hydrochloride 99.5 MG Oral Tablet [Uricalm], phenazopyridine hydrochloride 99.5 MG Oral Tablet [Uristat]
+Used in brands: Azo Urinary Pain Relief, Baridium, Pyridium, Uricalm, Uristat
+---
+
+[Document 3 | ID: doc_c1d08666d26e3bf7 | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Phenazopyridine (precise forms: phenazopyridine hydrochloride).
+Drug B: Interferon beta-1a.
+Reported interaction categories and severity levels:
+- Interaction involving antineoplastic and immunomodulating agents drugs: Moderate.
+Source: DDInter (ddinter_downloads_code_L.csv).
+
+---
+Ingredient: phenazopyridine
+Used in products: phenazopyridine hydrochloride 100 MG Oral Tablet [Pyridium], phenazopyridine hydrochloride 200 MG Oral Tablet [Pyridium], phenazopyridine hydrochloride 95 MG Oral Tablet [Azo Urinary Pain Relief], phenazopyridine hydrochloride 95 MG Oral Tablet [Uristat], phenazopyridine hydrochloride 97.2 MG Oral Tablet [Baridium], phenazopyridine hydrochloride 97.5 MG Oral Tablet [Azo Urinary Pain Relief], phenazopyridine hydrochloride 99.5 MG Oral Tablet [Azo Urinary Pain Relief], phenazopyridine hydrochloride 99.5 MG Oral Tablet [Uricalm], phenazopyridine hydrochloride 99.5 MG Oral Tablet [Uristat]
+Used in brands: Azo Urinary Pain Relief, Baridium, Pyridium, Uricalm, Uristat
+---
+
+---
+Ingredient: interferon beta-1a
+Used in products: 0.2 ML interferon beta-1a 0.044 MG/ML Auto-Injector [Rebif], 0.2 ML interferon beta-1a 0.044 MG/ML Prefilled Syringe [Rebif], 0.5 ML interferon beta-1a 0.044 MG/ML Auto-Injector [Rebif], 0.5 ML interferon beta-1a 0.044 MG/ML Prefilled Syringe [Rebif], 0.5 ML interferon beta-1a 0.06 MG/ML Auto-Injector [Avonex], 0.5 ML interferon beta-1a 0.06 MG/ML Prefilled Syringe [Avonex], 0.5 ML interferon beta-1a 0.088 MG/ML Auto-Injector [Rebif], 0.5 ML interferon beta-1a 0.088 MG/ML Prefilled Syringe [Rebif]
+Used in brands: Avonex, Rebif
+---
+
+[Document 4 | ID: doc_34df16281205c5fe | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Phenazopyridine (precise forms: phenazopyridine hydrochloride).
+Drug B: Trabectedin.
+Reported interaction categories and severity levels:
+- Interaction involving antineoplastic and immunomodulating agents drugs: Moderate.
+Source: DDInter (ddinter_downloads_code_L.csv).
+
+---
+Ingredient: phenazopyridine
+Used in products: phenazopyridine hydrochloride 100 MG Oral Tablet [Pyridium], phenazopyridine hydrochloride 200 MG Oral Tablet [Pyridium], phenazopyridine hydrochloride 95 MG Oral Tablet [Azo Urinary Pain Relief], phenazopyridine hydrochloride 95 MG Oral Tablet [Uristat], phenazopyridine hydrochloride 97.2 MG Oral Tablet [Baridium], phenazopyridine hydrochloride 97.5 MG Oral Tablet [Azo Urinary Pain Relief], phenazopyridine hydrochloride 99.5 MG Oral Tablet [Azo Urinary Pain Relief], phenazopyridine hydrochloride 99.5 MG Oral Tablet [Uricalm], phenazopyridine hydrochloride 99.5 MG Oral Tablet [Uristat]
+Used in brands: Azo Urinary Pain Relief, Baridium, Pyridium, Uricalm, Uristat
+---
+
+---
+Ingredient: trabectedin
+Used in products: 20 ML trabectedin 0.05 MG/ML Injection [Evdi], trabectedin 1 MG Injection [Yondelis]
+Used in brands: Evdi, Yondelis
+---
+
+[Document 5 | ID: doc_ffa471f892717c73 | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Phenazopyridine (precise forms: phenazopyridine hydrochloride).
+Drug B: Interferon beta-1b (precise forms: recombinant interferon beta-1b).
+Reported interaction categories and severity levels:
+- Interaction involving antineoplastic and immunomodulating agents drugs: Moderate.
+Source: DDInter (ddinter_downloads_code_L.csv).
+
+---
+Ingredient: phenazopyridine
+Used in products: phenazopyridine hydrochloride 100 MG Oral Tablet [Pyridium], phenazopyridine hydrochloride 200 MG Oral Tablet [Pyridium], phenazopyridine hydrochloride 95 MG Oral Tablet [Azo Urinary Pain Relief], phenazopyridine hydrochloride 95 MG Oral Tablet [Uristat], phenazopyridine hydrochloride 97.2 MG Oral Tablet [Baridium], phenazopyridine hydrochloride 97.5 MG Oral Tablet [Azo Urinary Pain Relief], phenazopyridine hydrochloride 99.5 MG Oral Tablet [Azo Urinary Pain Relief], phenazopyridine hydrochloride 99.5 MG Oral Tablet [Uricalm], phenazopyridine hydrochloride 99.5 MG Oral Tablet [Uristat]
+Used in brands: Azo Urinary Pain Relief, Baridium, Pyridium, Uricalm, Uristat
+---
+
+---
+Ingredient: interferon beta-1b
+Used in products: interferon beta-1b 0.3 MG Injection [Betaseron], interferon beta-1b 0.3 MG Injection [Extavia]
+Used in brands: Betaseron, Extavia
+---
+
+[Document 6 | ID: doc_3bb89506047f32e1 | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Pegaspargase.
+Drug B: Phenazopyridine (precise forms: phenazopyridine hydrochloride).
+Reported interaction categories and severity levels:
+- Interaction involving antineoplastic and immunomodulating agents drugs: Moderate.
+Source: DDInter (ddinter_downloads_code_L.csv).
+
+---
+Ingredient: pegaspargase
+Used in products: 5 ML pegaspargase 750 UNT/ML Injection [Oncaspar]
+Used in brands: Oncaspar
+---
+
+---
+Ingredient: phenazopyridine
+Used in products: phenazopyridine hydrochloride 100 MG Oral Tablet [Pyridium], phenazopyridine hydrochloride 200 MG Oral Tablet [Pyridium], phenazopyridine hydrochloride 95 MG Oral Tablet [Azo Urinary Pain Relief], phenazopyridine hydrochloride 95 MG Oral Tablet [Uristat], phenazopyridine hydrochloride 97.2 MG Oral Tablet [Baridium], phenazopyridine hydrochloride 97.5 MG Oral Tablet [Azo Urinary Pain Relief], phenazopyridine hydrochloride 99.5 MG Oral Tablet [Azo Urinary Pain Relief], phenazopyridine hydrochloride 99.5 MG Oral Tablet [Uricalm], phenazopyridine hydrochloride 99.5 MG Oral Tablet [Uristat]
+Used in brands: Azo Urinary Pain Relief, Baridium, Pyridium, Uricalm, Uristat
+---",No documented interaction was found in the provided evidence between Azo Urinary Pain Relief and tebentafusp-tebn.,0,,,,
+AUDIT_049,"Is there any documented clinical interaction between ""asparaginase Erwinia chrysanthemi 10000 UNT Injection [Erwinaze]"" and chenodeoxycholic acid?","[Document 1 | ID: doc_da6cc4c14924cb49 | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Asparaginase Erwinia chrysanthemi (form of asparaginase).
+Drug B: Chenodeoxycholic acid (form of chenodeoxycholate).
+Reported interaction categories and severity levels:
+- Interaction involving alimentary tract and metabolism drugs: Moderate.
+Source: DDInter (ddinter_downloads_code_A.csv).
+
+---
+Ingredient: asparaginase Erwinia chrysanthemi
+Used in products: asparaginase Erwinia chrysanthemi 10000 UNT Injection [Erwinaze]
+Used in brands: Erwinaze
+---
+
+[Document 2 | ID: doc_cc25941197a22121 | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Asparaginase Erwinia chrysanthemi (form of asparaginase).
+Drug B: Acetylsalicylic acid.
+Reported interaction categories and severity levels:
+- Interaction involving alimentary tract and metabolism drugs: Moderate.
+- Interaction involving blood and blood forming organs drugs: Moderate.
+Source: DDInter (ddinter_downloads_code_A.csv; ddinter_downloads_code_B.csv).
+
+---
+Ingredient: asparaginase Erwinia chrysanthemi
+Used in products: asparaginase Erwinia chrysanthemi 10000 UNT Injection [Erwinaze]
+Used in brands: Erwinaze
+---
+
+[Document 3 | ID: doc_e6def1252adcb80c | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Miglitol.
+Drug B: Asparaginase Erwinia chrysanthemi (form of asparaginase).
+Reported interaction categories and severity levels:
+- Interaction involving alimentary tract and metabolism drugs: Moderate.
+Source: DDInter (ddinter_downloads_code_A.csv).
+
+---
+Ingredient: asparaginase Erwinia chrysanthemi
+Used in products: asparaginase Erwinia chrysanthemi 10000 UNT Injection [Erwinaze]
+Used in brands: Erwinaze
+---
+
+[Document 4 | ID: doc_045e104ff782998c | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Asparaginase Erwinia chrysanthemi (form of asparaginase).
+Drug B: Nicotinamide.
+Reported interaction categories and severity levels:
+- Interaction involving alimentary tract and metabolism drugs: Moderate.
+Source: DDInter (ddinter_downloads_code_A.csv).
+
+---
+Ingredient: asparaginase Erwinia chrysanthemi
+Used in products: asparaginase Erwinia chrysanthemi 10000 UNT Injection [Erwinaze]
+Used in brands: Erwinaze
+---
+
+[Document 5 | ID: doc_1ad8a476a51cfa92 | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Asparaginase Erwinia chrysanthemi (form of asparaginase).
+Drug B: Repaglinide.
+Reported interaction categories and severity levels:
+- Interaction involving alimentary tract and metabolism drugs: Moderate.
+Source: DDInter (ddinter_downloads_code_A.csv).
+
+---
+Ingredient: asparaginase Erwinia chrysanthemi
+Used in products: asparaginase Erwinia chrysanthemi 10000 UNT Injection [Erwinaze]
+Used in brands: Erwinaze
+---
+
+[Document 6 | ID: doc_11c4709477d47953 | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Asparaginase Erwinia chrysanthemi (form of asparaginase).
+Drug B: Acetohexamide.
+Reported interaction categories and severity levels:
+- Interaction involving alimentary tract and metabolism drugs: Moderate.
+Source: DDInter (ddinter_downloads_code_A.csv).
+
+---
+Ingredient: asparaginase Erwinia chrysanthemi
+Used in products: asparaginase Erwinia chrysanthemi 10000 UNT Injection [Erwinaze]
+Used in brands: Erwinaze
+---","There is a documented clinical interaction between asparaginase Erwinia chrysanthemi and chenodeoxycholic acid, classified as moderate in severity.",1,asparaginase Erwinia chrysanthemi + chenodeoxycholic acid (Moderate),,,
+AUDIT_050,A patient is currently taking idarubicin. What are the potential drug interaction risks if lasmiditan is co-prescribed?,"[Document 1 | ID: doc_14175be0406ff555 | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Lasmiditan.
+Drug B: Idarubicin (precise forms: idarubicin hydrochloride).
+Reported interaction categories and severity levels:
+- Interaction involving antineoplastic and immunomodulating agents drugs: Moderate.
+Source: DDInter (ddinter_downloads_code_L.csv).
+
+---
+Ingredient: lasmiditan
+Used in products: lasmiditan 100 MG Oral Tablet [Reyvow], lasmiditan 50 MG Oral Tablet [Reyvow]
+Used in brands: Reyvow
+---
+
+---
+Ingredient: idarubicin
+Used in products: 10 ML idarubicin hydrochloride 1 MG/ML Injection [Idamycin], 20 ML idarubicin hydrochloride 1 MG/ML Injection [Idamycin], 5 ML idarubicin hydrochloride 1 MG/ML Injection [Idamycin]
+Used in brands: Idamycin
+---
+
+[Document 2 | ID: doc_f1130ea6328de79c | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Lasmiditan.
+Drug B: Idelalisib.
+Reported interaction categories and severity levels:
+- Interaction involving antineoplastic and immunomodulating agents drugs: Moderate.
+Source: DDInter (ddinter_downloads_code_L.csv).
+
+---
+Ingredient: lasmiditan
+Used in products: lasmiditan 100 MG Oral Tablet [Reyvow], lasmiditan 50 MG Oral Tablet [Reyvow]
+Used in brands: Reyvow
+---
+
+---
+Ingredient: idelalisib
+Used in products: idelalisib 100 MG Oral Tablet [Zydelig], idelalisib 150 MG Oral Tablet [Zydelig]
+Used in brands: Zydelig
+---
+
+[Document 3 | ID: doc_e0e1dfe1e4e23085 | Level: D0 | Type: DDI]
+Drug-drug interaction.
+Drug A: Lasmiditan.
+Drug B: Daunorubicin (liposomal).
+Reported interaction categories and severity levels:
+- Interaction involving antineoplastic and immunomodulating agents drugs: Moderate.
+Source: DDInter (ddinter_downloads_code_L.csv).
+
+---
+Ingredient: lasmiditan
+Used in products: lasmiditan 100 MG Oral Tablet [Reyvow], lasmiditan 50 MG Oral Tablet [Reyvow]
+Used in brands: Reyvow
+---","There is a documented moderate interaction risk between lasmiditan and idarubicin when co-prescribed, as indicated in the provided evidence.",1,lasmiditan + idarubicin (Moderate),,,

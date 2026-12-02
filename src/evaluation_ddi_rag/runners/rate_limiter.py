@@ -28,16 +28,121 @@ def estimate_message_tokens(
     return max(1, (total_chars // 3) + (8 * len(messages)) + completion_reserve)
 
 
+_STATUS_CODE_RE = re.compile(
+    r"\b(?:error\s+code|status(?:\s+code|_code)?)\s*[:=]\s*(\d{3})\b",
+    re.IGNORECASE,
+)
+
+
+def _extract_http_status_code(exc: BaseException) -> int | None:
+    """Extract numeric HTTP status code from SDK exceptions or error messages."""
+    for attr in ("status_code", "code"):
+        val = getattr(exc, attr, None)
+        if isinstance(val, int) and 100 <= val <= 599:
+            return val
+        if isinstance(val, str) and val.strip().isdigit():
+            parsed = int(val.strip())
+            if 100 <= parsed <= 599:
+                return parsed
+    m = _STATUS_CODE_RE.search(str(exc))
+    if m:
+        return int(m.group(1))
+    return None
+
+
 def is_rate_limit_error(exc: BaseException) -> bool:
     """Return True if `exc` represents an HTTP 429 / provider rate-limit error."""
-    status = getattr(exc, "status_code", None) or getattr(exc, "code", None)
-    if status == 429 or str(status) == "429":
+    status = _extract_http_status_code(exc)
+    if status == 429:
         return True
     cls_name = exc.__class__.__name__.lower()
     if "ratelimit" in cls_name or "resourceexhausted" in cls_name:
         return True
     msg = str(exc).lower()
-    return "error code: 429" in msg or "rate limit" in msg or "too many requests" in msg
+    return (
+        "error code: 429" in msg
+        or "rate limit" in msg
+        or "too many requests" in msg
+    )
+
+
+def is_unsupported_response_format_error(exc: BaseException) -> bool:
+    """Return True if `exc` is an HTTP 400 rejection caused by unsupported `response_format` / `json_schema`."""
+    status = _extract_http_status_code(exc)
+    msg = str(exc).lower()
+    is_400_like = (
+        status == 400
+        or "badrequest" in exc.__class__.__name__.lower()
+        or "invalid_request_error" in msg
+        or "bad request" in msg
+    )
+    if not is_400_like:
+        return False
+    format_markers = (
+        "response_format",
+        "json_object",
+        "json_schema",
+        "output_config",
+        "structured output",
+        "cannot handle the requested parameters",
+    )
+    return any(marker in msg for marker in format_markers)
+
+
+def is_non_retryable_api_error(exc: BaseException) -> bool:
+    """Return True for fatal client/auth/credit/parameter errors that must fail fast without retrying."""
+    if is_rate_limit_error(exc) or is_unsupported_response_format_error(exc):
+        return False
+
+    status = _extract_http_status_code(exc)
+    if status in {400, 401, 402, 403, 404, 422}:
+        return True
+
+    cls_name = exc.__class__.__name__.lower()
+    if any(
+        k in cls_name
+        for k in (
+            "authenticationerror",
+            "permissiondeniederror",
+            "notfounderror",
+            "badrequesterror",
+            "unprocessableentityerror",
+        )
+    ):
+        return True
+
+    msg = str(exc).lower()
+    fatal_phrases = (
+        "insufficient credits",
+        "requires more credits",
+        "invalid api key",
+        "incorrect api key",
+        "unauthorized",
+        "no endpoints found",
+        "invalid_request_error",
+    )
+    return any(phrase in msg for phrase in fatal_phrases)
+
+
+def is_transient_provider_error(exc: BaseException) -> bool:
+    """Return True for transient upstream errors (429, 5xx, 529 Anthropic overloaded, empty choices)."""
+    if is_rate_limit_error(exc):
+        return True
+    status = _extract_http_status_code(exc)
+    if status in {408, 409, 500, 502, 503, 504, 529}:
+        return True
+    msg = str(exc).lower()
+    return any(
+        marker in msg
+        for marker in (
+            "overloaded",
+            "bad gateway",
+            "service unavailable",
+            "gateway timeout",
+            "empty choices",
+            "timed out",
+        )
+    )
 
 
 def _parse_duration_header(raw: str) -> float | None:

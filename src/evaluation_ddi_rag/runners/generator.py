@@ -4,12 +4,16 @@ import json
 import logging
 import os
 import time
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 from typing import Any
 
-from evaluation_ddi_rag.config import QAConfig
+from evaluation_ddi_rag.config import (
+    OPENROUTER_DEFAULT_BASE_URL,
+    QAConfig,
+    is_claude_adaptive_thinking_model,
+)
 from evaluation_ddi_rag.qa_builder.models import QABenchmarkItem
 from evaluation_ddi_rag.runners.base import (
     BaseRAGAdapter,
@@ -20,12 +24,19 @@ from evaluation_ddi_rag.runners.base import (
     encode_pair_key,
 )
 from evaluation_ddi_rag.runners.checkpoint import JSONLCheckpoint
+from evaluation_ddi_rag.runners.json_utils import (
+    build_openai_chat_kwargs,
+    build_openrouter_headers,
+    extract_json_object,
+)
 from evaluation_ddi_rag.runners.prompts import build_qa_messages
 from evaluation_ddi_rag.runners.rate_limiter import (
     TokenRateLimiter,
     compute_backoff_seconds,
     estimate_message_tokens,
+    is_non_retryable_api_error,
     is_rate_limit_error,
+    is_unsupported_response_format_error,
 )
 
 logger = logging.getLogger(__name__)
@@ -54,6 +65,7 @@ class SharedLLMGenerator:
         )
         self._openai_client: Any = None
         self._gemini_client: Any = None
+        self._downgraded_prompt_only: bool = False
 
     def _get_openai_client(self) -> Any:
         if self._openai_client is None:
@@ -61,15 +73,41 @@ class SharedLLMGenerator:
                 from openai import OpenAI
             except ImportError as err:
                 raise ImportError(
-                    "openai package is required for OpenAI provider. Run 'uv add openai'."
+                    "openai package is required for OpenAI / OpenRouter provider. Run 'uv add openai'."
                 ) from err
-            api_key = self.config.api_key or os.environ.get("OPENAI_API_KEY", "")
-            self._openai_client = OpenAI(
-                api_key=api_key,
-                base_url=self.config.base_url,
-                timeout=self.config.timeout_seconds,
-                max_retries=0,
-            )
+
+            if self.config.provider == "openrouter":
+                api_key = self.config.api_key or os.environ.get(
+                    "OPENROUTER_API_KEY", ""
+                )
+                if not api_key:
+                    raise ValueError(
+                        "OPENROUTER_API_KEY (or GENERATOR_API_KEY) is required when GENERATOR_PROVIDER='openrouter'."
+                    )
+                base_url = (
+                    self.config.base_url
+                    or os.environ.get("OPENROUTER_BASE_URL")
+                    or OPENROUTER_DEFAULT_BASE_URL
+                )
+                default_headers = build_openrouter_headers(
+                    app_name=self.config.openrouter_app_name,
+                    site_url=self.config.openrouter_site_url,
+                )
+                self._openai_client = OpenAI(
+                    api_key=api_key,
+                    base_url=base_url,
+                    default_headers=default_headers or None,
+                    timeout=self.config.timeout_seconds,
+                    max_retries=0,
+                )
+            else:
+                api_key = self.config.api_key or os.environ.get("OPENAI_API_KEY", "")
+                self._openai_client = OpenAI(
+                    api_key=api_key,
+                    base_url=self.config.base_url,
+                    timeout=self.config.timeout_seconds,
+                    max_retries=0,
+                )
         return self._openai_client
 
     def _get_gemini_client(self) -> Any:
@@ -119,21 +157,56 @@ class SharedLLMGenerator:
         return json.dumps(resp), 120, 45
 
     def _generate_raw_openai(
-        self, messages: list[dict[str, str]]
+        self,
+        messages: list[dict[str, str]],
+        *,
+        force_prompt_only: bool = False,
     ) -> tuple[str, int, int]:
         client = self._get_openai_client()
-        response = client.chat.completions.create(
+        req_kwargs = build_openai_chat_kwargs(
+            provider=self.config.provider,
             model=self.config.model,
             messages=messages,
             temperature=self.config.temperature,
             seed=self.config.seed,
-            response_format={"type": "json_object"},
+            max_tokens=self.config.max_tokens,
+            json_mode=self.config.json_mode,
+            reasoning_effort=self.config.reasoning_effort,
+            openrouter_provider_order=self.config.openrouter_provider_order,
+            openrouter_allow_fallbacks=self.config.openrouter_allow_fallbacks,
+            schema_name="qa_response",
+            pydantic_schema=LLMOutput.model_json_schema(),
+            default_openrouter_max_tokens=1024,
+            force_prompt_only=force_prompt_only or self._downgraded_prompt_only,
         )
-        choice = response.choices[0]
+        response = client.chat.completions.create(**req_kwargs)
+
+        err_obj = getattr(response, "error", None)
+        if err_obj:
+            code = (
+                err_obj.get("code")
+                if isinstance(err_obj, Mapping)
+                else getattr(err_obj, "code", None)
+            )
+            msg = (
+                err_obj.get("message")
+                if isinstance(err_obj, Mapping)
+                else str(err_obj)
+            )
+            exc = RuntimeError(f"OpenRouter error (status_code={code}): {msg}")
+            if isinstance(code, int):
+                exc.status_code = code  # type: ignore[attr-defined]
+            raise exc
+
+        choices = getattr(response, "choices", None)
+        if not choices:
+            raise RuntimeError("Generator provider returned empty choices payload.")
+
+        choice = choices[0]
         content = choice.message.content or "{}"
         p_tok = getattr(response.usage, "prompt_tokens", 0) if response.usage else 0
         c_tok = getattr(response.usage, "completion_tokens", 0) if response.usage else 0
-        return content, p_tok, c_tok
+        return content, int(p_tok or 0), int(c_tok or 0)
 
     def _generate_raw_gemini(
         self, messages: list[dict[str, str]]
@@ -165,12 +238,18 @@ class SharedLLMGenerator:
     ) -> tuple[str, int, int]:
         attempts = 0
         last_err: Exception | None = None
-        est_tokens = estimate_message_tokens(messages, completion_reserve=160)
+        comp_reserve = (
+            384 if is_claude_adaptive_thinking_model(self.config.model) else 160
+        )
+        est_tokens = estimate_message_tokens(
+            messages, completion_reserve=comp_reserve
+        )
         max_attempts = (
             self.config.max_retries
             if self.config.provider == "mock"
             else max(self.config.max_retries, 8)
         )
+        force_prompt_only = self._downgraded_prompt_only
 
         while attempts < max_attempts:
             attempts += 1
@@ -179,8 +258,14 @@ class SharedLLMGenerator:
             try:
                 if self.config.provider == "mock":
                     return self._generate_raw_mock(messages)
-                if self.config.provider in ("openai", "openai_compatible"):
-                    raw_text, p_tok, c_tok = self._generate_raw_openai(messages)
+                if self.config.provider in (
+                    "openai",
+                    "openrouter",
+                    "openai_compatible",
+                ):
+                    raw_text, p_tok, c_tok = self._generate_raw_openai(
+                        messages, force_prompt_only=force_prompt_only
+                    )
                     self.rate_limiter.reconcile(est_tokens, p_tok + c_tok)
                     return raw_text, p_tok, c_tok
                 if self.config.provider == "gemini":
@@ -188,8 +273,28 @@ class SharedLLMGenerator:
                     self.rate_limiter.reconcile(est_tokens, p_tok + c_tok)
                     return raw_text, p_tok, c_tok
                 raise ValueError(f"Unknown generator provider: '{self.config.provider}'")
-            except Exception as e:  # noqa: BLE001
+            except Exception as e:
                 last_err = e
+                if (
+                    not force_prompt_only
+                    and self.config.provider
+                    in ("openai", "openrouter", "openai_compatible")
+                    and is_unsupported_response_format_error(e)
+                ):
+                    force_prompt_only = True
+                    self._downgraded_prompt_only = True
+                    attempts -= 1
+                    logger.warning(
+                        "Generator model '%s' rejected structured response_format; "
+                        "downgrading to prompt_only JSON extraction.",
+                        self.config.model,
+                    )
+                    continue
+                if is_non_retryable_api_error(e):
+                    raise RuntimeError(
+                        f"Failed LLM generation with non-retryable error: {e}"
+                    ) from e
+
                 rate_limited = is_rate_limit_error(e)
                 allowed = max_attempts if rate_limited else self.config.max_retries
                 wait_s = compute_backoff_seconds(e, attempts)
@@ -248,16 +353,7 @@ class SharedLLMGenerator:
         llm_output: LLMOutput
         if not parse_error:
             try:
-                # Clean possible markdown wrap if returned
-                clean_text = raw_text.strip()
-                if clean_text.startswith("```json"):
-                    clean_text = clean_text.removeprefix("```json").strip()
-                elif clean_text.startswith("```"):
-                    clean_text = clean_text.removeprefix("```").strip()
-                if clean_text.endswith("```"):
-                    clean_text = clean_text.removesuffix("```").strip()
-
-                parsed_json = json.loads(clean_text)
+                parsed_json = extract_json_object(raw_text)
                 llm_output = LLMOutput.model_validate(parsed_json)
             except Exception as e:  # noqa: BLE001
                 parse_error = True
@@ -353,7 +449,11 @@ class SharedLLMGenerator:
             # Warm adapter cache and HTTP client once on main thread before spawning workers
             if hasattr(adapter, "_ensure_cache_loaded"):
                 adapter._ensure_cache_loaded()  # type: ignore[attr-defined]
-            if self.config.provider in ("openai", "openai_compatible"):
+            if self.config.provider in (
+                "openai",
+                "openrouter",
+                "openai_compatible",
+            ):
                 self._get_openai_client()
             elif self.config.provider == "gemini":
                 self._get_gemini_client()

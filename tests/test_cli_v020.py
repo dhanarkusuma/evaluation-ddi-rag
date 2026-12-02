@@ -35,15 +35,42 @@ def test_cli_parser_v020_subcommands() -> None:
     assert args_run.system == "no_rag"
     assert args_run.provider == "mock"
 
-    # Test evaluate-qa parsing
+    # Test evaluate-qa parsing (deterministic & offline --judge-results)
     args_eval = parser.parse_args([
         "evaluate-qa",
         "--benchmark", "test.jsonl",
         "--systems", "no_rag=outputs/no_rag.jsonl",
+        "--judge-results", "outputs/judge_eval.jsonl",
         "--out", "reports/comp.json",
     ])
     assert args_eval.subcommand == "evaluate-qa"
     assert args_eval.systems == ["no_rag=outputs/no_rag.jsonl"]
+    assert args_eval.judge_results == "outputs/judge_eval.jsonl"
+
+    # Test verify-predictions parsing
+    args_verify = parser.parse_args([
+        "verify-predictions",
+        "--benchmark", "test.jsonl",
+        "--systems", "no_rag=outputs/no_rag.jsonl",
+        "--json",
+    ])
+    assert args_verify.subcommand == "verify-predictions"
+    assert args_verify.json is True
+
+    # Test judge-qa parsing
+    args_judge = parser.parse_args([
+        "judge-qa",
+        "--benchmark", "test.jsonl",
+        "--systems", "no_rag=outputs/no_rag.jsonl",
+        "--out", "outputs/judge_eval.jsonl",
+        "--provider", "mock",
+        "--stale-policy", "error",
+        "--dry-run",
+    ])
+    assert args_judge.subcommand == "judge-qa"
+    assert args_judge.provider == "mock"
+    assert args_judge.stale_policy == "error"
+    assert args_judge.dry_run is True
 
     # Test export-human-audit parsing
     args_audit = parser.parse_args([

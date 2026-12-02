@@ -205,13 +205,19 @@ class ComparativeReporter:
         items: Sequence[QABenchmarkItem],
         system_runs: Mapping[str, Sequence[QARunOutput]],
         judge_records: Mapping[str, Mapping[str, JudgeOutput]] | None = None,
+        *,
+        judge_metadata: Mapping[str, Any] | None = None,
     ) -> dict[str, Any]:
         """Aggregate Layer 1–3 metrics, telemetry, error taxonomy, and statistical tests."""
+        meta_block: dict[str, Any] = {
+            "total_queries": len(items),
+            "systems": list(system_runs.keys()),
+        }
+        if judge_metadata is not None:
+            meta_block["judge"] = dict(judge_metadata)
+
         report: dict[str, Any] = {
-            "metadata": {
-                "total_queries": len(items),
-                "systems": list(system_runs.keys()),
-            }
+            "metadata": meta_block,
         }
 
         # Index runs by system and query_id

@@ -76,13 +76,26 @@ class JSONLCheckpoint:
                     continue
         return records
 
-    def load_qa_outputs(self) -> list[QARunOutput]:
-        """Load and parse all completed `QARunOutput` records from checkpoint."""
+    def load_qa_outputs(self, *, deduplicate: bool = True) -> list[QARunOutput]:
+        """Load and parse completed `QARunOutput` records (last-write-wins by `query_id` when deduplicated)."""
         records = self.load_all()
-        results: list[QARunOutput] = []
+        if not deduplicate:
+            results: list[QARunOutput] = []
+            for r in records:
+                try:
+                    results.append(QARunOutput.model_validate(r))
+                except Exception:  # noqa: BLE001, S112
+                    continue
+            return results
+
+        by_query_id: dict[str, QARunOutput] = {}
         for r in records:
             try:
-                results.append(QARunOutput.model_validate(r))
+                parsed = QARunOutput.model_validate(r)
+                if parsed.query_id in by_query_id:
+                    # Preserve latest record while keeping latest position deterministic
+                    del by_query_id[parsed.query_id]
+                by_query_id[parsed.query_id] = parsed
             except Exception:  # noqa: BLE001, S112
                 continue
-        return results
+        return list(by_query_id.values())
