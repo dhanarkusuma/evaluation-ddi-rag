@@ -1,0 +1,206 @@
+{
+  "n_annotated": 50,
+  "hallucination_agreement_pct": 90.0,
+  "hallucination_cohen_kappa": 0.4076,
+  "hallucination_gwet_ac1": 0.8804,
+  "hallucination_pabak": 0.8,
+  "consistency_agreement_pct": 100.0,
+  "consistency_cohen_kappa": null,
+  "consistency_gwet_ac1": 1.0,
+  "consistency_pabak": 1.0,
+  "hallucination_details": {
+    "n": 50,
+    "agreement_pct": 90.0,
+    "cohen_kappa": 0.4076,
+    "degenerate_zero_variance": false,
+    "gwet_ac1": 0.8804,
+    "pabak": 0.8,
+    "prevalence_index": 0.82,
+    "bias_index": 0.1,
+    "confusion": {
+      "tp": 2,
+      "tn": 43,
+      "fp": 5,
+      "fn": 0
+    },
+    "positive_class": 1,
+    "judge_precision": 0.2857,
+    "judge_recall": 1.0,
+    "judge_specificity": 0.8958,
+    "judge_f1": 0.4444,
+    "human_positive_rate_pct": 4.0,
+    "judge_positive_rate_pct": 14.0
+  },
+  "consistency_details": {
+    "n": 50,
+    "agreement_pct": 100.0,
+    "cohen_kappa": null,
+    "degenerate_zero_variance": true,
+    "gwet_ac1": 1.0,
+    "pabak": 1.0,
+    "prevalence_index": 1.0,
+    "bias_index": 0.0,
+    "confusion": {
+      "tp": 0,
+      "tn": 50,
+      "fp": 0,
+      "fn": 0
+    },
+    "positive_class": 0,
+    "judge_precision": null,
+    "judge_recall": null,
+    "judge_specificity": 1.0,
+    "judge_f1": null,
+    "human_positive_rate_pct": 0.0,
+    "judge_positive_rate_pct": 0.0
+  },
+  "per_system": {
+    "hybrid_k2_5_3": {
+      "n_annotated": 20,
+      "hallucination": {
+        "n": 20,
+        "agreement_pct": 90.0,
+        "cohen_kappa": 0.0,
+        "degenerate_zero_variance": false,
+        "gwet_ac1": 0.8895,
+        "pabak": 0.8,
+        "prevalence_index": 0.9,
+        "bias_index": 0.1,
+        "confusion": {
+          "tp": 0,
+          "tn": 18,
+          "fp": 2,
+          "fn": 0
+        },
+        "positive_class": 1,
+        "judge_precision": 0.0,
+        "judge_recall": null,
+        "judge_specificity": 0.9,
+        "judge_f1": null,
+        "human_positive_rate_pct": 0.0,
+        "judge_positive_rate_pct": 10.0
+      },
+      "consistency": {
+        "n": 20,
+        "agreement_pct": 100.0,
+        "cohen_kappa": null,
+        "degenerate_zero_variance": true,
+        "gwet_ac1": 1.0,
+        "pabak": 1.0,
+        "prevalence_index": 1.0,
+        "bias_index": 0.0,
+        "confusion": {
+          "tp": 0,
+          "tn": 20,
+          "fp": 0,
+          "fn": 0
+        },
+        "positive_class": 0,
+        "judge_precision": null,
+        "judge_recall": null,
+        "judge_specificity": 1.0,
+        "judge_f1": null,
+        "human_positive_rate_pct": 0.0,
+        "judge_positive_rate_pct": 0.0
+      }
+    },
+    "hybrid_k2_8_6": {
+      "n_annotated": 20,
+      "hallucination": {
+        "n": 20,
+        "agreement_pct": 90.0,
+        "cohen_kappa": 0.6154,
+        "degenerate_zero_variance": false,
+        "gwet_ac1": 0.8658,
+        "pabak": 0.8,
+        "prevalence_index": 0.7,
+        "bias_index": 0.1,
+        "confusion": {
+          "tp": 2,
+          "tn": 16,
+          "fp": 2,
+          "fn": 0
+        },
+        "positive_class": 1,
+        "judge_precision": 0.5,
+        "judge_recall": 1.0,
+        "judge_specificity": 0.8889,
+        "judge_f1": 0.6667,
+        "human_positive_rate_pct": 10.0,
+        "judge_positive_rate_pct": 20.0
+      },
+      "consistency": {
+        "n": 20,
+        "agreement_pct": 100.0,
+        "cohen_kappa": null,
+        "degenerate_zero_variance": true,
+        "gwet_ac1": 1.0,
+        "pabak": 1.0,
+        "prevalence_index": 1.0,
+        "bias_index": 0.0,
+        "confusion": {
+          "tp": 0,
+          "tn": 20,
+          "fp": 0,
+          "fn": 0
+        },
+        "positive_class": 0,
+        "judge_precision": null,
+        "judge_recall": null,
+        "judge_specificity": 1.0,
+        "judge_f1": null,
+        "human_positive_rate_pct": 0.0,
+        "judge_positive_rate_pct": 0.0
+      }
+    },
+    "kg_ddi": {
+      "n_annotated": 10,
+      "hallucination": {
+        "n": 10,
+        "agreement_pct": 90.0,
+        "cohen_kappa": 0.0,
+        "degenerate_zero_variance": false,
+        "gwet_ac1": 0.8895,
+        "pabak": 0.8,
+        "prevalence_index": 0.9,
+        "bias_index": 0.1,
+        "confusion": {
+          "tp": 0,
+          "tn": 9,
+          "fp": 1,
+          "fn": 0
+        },
+        "positive_class": 1,
+        "judge_precision": 0.0,
+        "judge_recall": null,
+        "judge_specificity": 0.9,
+        "judge_f1": null,
+        "human_positive_rate_pct": 0.0,
+        "judge_positive_rate_pct": 10.0
+      },
+      "consistency": {
+        "n": 10,
+        "agreement_pct": 100.0,
+        "cohen_kappa": null,
+        "degenerate_zero_variance": true,
+        "gwet_ac1": 1.0,
+        "pabak": 1.0,
+        "prevalence_index": 1.0,
+        "bias_index": 0.0,
+        "confusion": {
+          "tp": 0,
+          "tn": 10,
+          "fp": 0,
+          "fn": 0
+        },
+        "positive_class": 0,
+        "judge_precision": null,
+        "judge_recall": null,
+        "judge_specificity": 1.0,
+        "judge_f1": null,
+        "human_positive_rate_pct": 0.0,
+        "judge_positive_rate_pct": 0.0
+      }
+    }
+  }
+}

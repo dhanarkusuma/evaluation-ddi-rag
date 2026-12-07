@@ -11,6 +11,15 @@
 | **kg_ddi** | 0.5% | 99.4% | 100.0% | 99.7% | 0.9824 | 0.9925 | 98.3% | 0.0% | 1.0000 | 99.2% | 100.0% | 944.3 | 56056.8 |
 | **no_rag** | 100.0% | 0.0% | 100.0% | 50.0% | 0.0000 | 0.0000 | 16.7% | 0.0% | 0.0000 | 0.0% | 0.0% | 589.9 | 2449.9 |
 
+### 1a. Pure Retrieval Quality (Pre-LLM Signal-to-Noise & Coverage)
+
+| System | Evidence Recall ↑ | Full-Query Hit@All ↑ | Evidence Precision ↑ | Evidence F1 ↑ | Context Noise Ratio ↓ | Neg. Clean Context ↑ | Avg Tokens | Ret. P50 (ms) | Ret. P95 (ms) |
+|---|---|---|---|---|---|---|---|---|---|
+| **hybrid_k2_5_3** | 89.12% | 85.60% | 44.65% | 0.5949 | 55.35% | 4.0% | 1438.5 | 1176.0 | 1680.6 |
+| **hybrid_k2_8_6** | 90.75% | 87.40% | 23.80% | 0.3770 | 76.20% | 1.0% | 2189.5 | 1260.2 | 1850.7 |
+| **kg_ddi** | 100.00% | 100.00% | 99.01% | 0.9950 | 0.99% | 100.0% | 944.3 | 16368.6 | 53651.8 |
+| **no_rag** | 0.00% | 0.00% | 0.00% | 0.0000 | 0.00% | 100.0% | 589.9 | 0.0 | 0.0 |
+
 ### 1b. Groundedness Audit (Blind Judge) & Pre-LLM KG Diagnostics
 
 | System | Extrinsic Hallucination ↓ | JSON Consistency ↑ | KG Entity Linking ↑ | KG Unresolved Rate ↓ | KG True Verified Neg. ↑ |

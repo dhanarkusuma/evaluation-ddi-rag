@@ -22,6 +22,12 @@ class EvidenceMetrics:
     evidence_full_hit_rate: float
     evidence_zero_hit_rate: float
 
+    # Pure retrieval precision, F1, and signal-to-noise diagnostics
+    evidence_ddi_precision: float = 0.0
+    evidence_ddi_f1: float = 0.0
+    context_noise_ratio: float = 0.0
+    negative_clean_context_rate: float | None = None
+
     # KG-specific pre-LLM diagnostics (None when not applicable / metadata absent)
     entity_linking_rate: float | None = None
     unresolved_entity_rate: float | None = None
@@ -30,8 +36,11 @@ class EvidenceMetrics:
     # Raw counts
     total_gt_pairs: int = 0
     retrieved_gt_pairs: int = 0
+    total_retrieved_pairs: int = 0
+    distractor_retrieved_pairs: int = 0
     full_hit_queries: int = 0
     zero_hit_queries: int = 0
+    clean_negative_queries: int = 0
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -40,8 +49,16 @@ class EvidenceMetrics:
             "positive_queries": self.positive_queries,
             "negative_queries": self.negative_queries,
             "evidence_ddi_recall": round(self.evidence_ddi_recall, 4),
+            "evidence_ddi_precision": round(self.evidence_ddi_precision, 4),
+            "evidence_ddi_f1": round(self.evidence_ddi_f1, 4),
+            "context_noise_ratio": round(self.context_noise_ratio, 4),
             "evidence_full_hit_rate": round(self.evidence_full_hit_rate, 4),
             "evidence_zero_hit_rate": round(self.evidence_zero_hit_rate, 4),
+            "negative_clean_context_rate": (
+                round(self.negative_clean_context_rate, 4)
+                if self.negative_clean_context_rate is not None
+                else None
+            ),
             "entity_linking_rate": (
                 round(self.entity_linking_rate, 4)
                 if self.entity_linking_rate is not None
@@ -59,8 +76,11 @@ class EvidenceMetrics:
             ),
             "total_gt_pairs": self.total_gt_pairs,
             "retrieved_gt_pairs": self.retrieved_gt_pairs,
+            "total_retrieved_pairs": self.total_retrieved_pairs,
+            "distractor_retrieved_pairs": self.distractor_retrieved_pairs,
             "full_hit_queries": self.full_hit_queries,
             "zero_hit_queries": self.zero_hit_queries,
+            "clean_negative_queries": self.clean_negative_queries,
         }
 
 
@@ -79,22 +99,30 @@ class EvidenceScorer:
         gt_interactions = item.ground_truth_interactions
         retrieved_pairs = run_output.retrieved_pairs
 
-        # Normalize retrieved pairs
+        # Normalize and deduplicate retrieved pairs
         norm_retrieved: list[tuple[str, str]] = []
+        seen_retrieved: set[tuple[str, str]] = set()
         for pair in retrieved_pairs:
             if len(pair) >= 2:
                 norm = self.normalizer.normalize_pair(pair[0], pair[1])
                 if norm is not None:
-                    norm_retrieved.append(norm)
+                    cand = norm
                 else:
                     a = self.normalizer.resolve_drug(pair[0]) or str(pair[0]).strip()
                     b = self.normalizer.resolve_drug(pair[1]) or str(pair[1]).strip()
-                    if a and b and a != b:
-                        norm_retrieved.append((min(a, b), max(a, b)))
+                    if not (a and b and a != b):
+                        continue
+                    cand = (min(a, b), max(a, b))
+                if cand not in seen_retrieved:
+                    seen_retrieved.add(cand)
+                    norm_retrieved.append(cand)
 
         alignment = self.normalizer.align_pairs(norm_retrieved, gt_interactions)
         matched_gt_count = len(alignment.matched_pairs)
         total_gt_count = len(gt_interactions)
+        retrieved_pair_count = len(norm_retrieved)
+        distractor_pair_count = max(0, retrieved_pair_count - matched_gt_count)
+        is_clean_negative_context = item.is_negative and retrieved_pair_count == 0
 
         full_hit = (matched_gt_count == total_gt_count) if total_gt_count > 0 else True
         zero_hit = (matched_gt_count == 0) if total_gt_count > 0 else False
@@ -147,6 +175,9 @@ class EvidenceScorer:
         return {
             "total_gt_count": total_gt_count,
             "matched_gt_count": matched_gt_count,
+            "retrieved_pair_count": retrieved_pair_count,
+            "distractor_pair_count": distractor_pair_count,
+            "is_clean_negative_context": is_clean_negative_context,
             "full_hit": full_hit,
             "zero_hit": zero_hit,
             "total_entities": total_entities,
@@ -171,8 +202,11 @@ class EvidenceScorer:
 
         total_gt_pairs = 0
         retrieved_gt_pairs = 0
+        total_retrieved_pairs = 0
+        distractor_retrieved_pairs = 0
         full_hit_count = 0
         zero_hit_count = 0
+        clean_negative_queries = 0
 
         # KG diagnostics counters
         total_entities_sum = 0
@@ -191,6 +225,9 @@ class EvidenceScorer:
             if q_score["has_kg_metadata"]:
                 any_kg_metadata = True
 
+            total_retrieved_pairs += q_score["retrieved_pair_count"]
+            distractor_retrieved_pairs += q_score["distractor_pair_count"]
+
             if not item.is_negative:
                 total_gt_pairs += q_score["total_gt_count"]
                 retrieved_gt_pairs += q_score["matched_gt_count"]
@@ -199,6 +236,8 @@ class EvidenceScorer:
                 if q_score["zero_hit"]:
                     zero_hit_count += 1
             else:
+                if q_score["is_clean_negative_context"]:
+                    clean_negative_queries += 1
                 if q_score["has_kg_metadata"]:
                     neg_with_kg_metadata_count += 1
                     if q_score["is_verified_neg"]:
@@ -212,11 +251,32 @@ class EvidenceScorer:
         evidence_ddi_recall = (
             (retrieved_gt_pairs / total_gt_pairs) if total_gt_pairs > 0 else 0.0
         )
+        evidence_ddi_precision = (
+            (retrieved_gt_pairs / total_retrieved_pairs)
+            if total_retrieved_pairs > 0
+            else 0.0
+        )
+        evidence_ddi_f1 = (
+            (2.0 * evidence_ddi_precision * evidence_ddi_recall)
+            / (evidence_ddi_precision + evidence_ddi_recall)
+            if (evidence_ddi_precision + evidence_ddi_recall) > 0.0
+            else 0.0
+        )
+        context_noise_ratio = (
+            (distractor_retrieved_pairs / total_retrieved_pairs)
+            if total_retrieved_pairs > 0
+            else 0.0
+        )
         evidence_full_hit_rate = (
             (full_hit_count / positive_queries) if positive_queries > 0 else 0.0
         )
         evidence_zero_hit_rate = (
             (zero_hit_count / positive_queries) if positive_queries > 0 else 0.0
+        )
+        negative_clean_context_rate = (
+            (clean_negative_queries / negative_queries)
+            if negative_queries > 0
+            else None
         )
 
         linking_rate: float | None = None
@@ -248,11 +308,18 @@ class EvidenceScorer:
             evidence_ddi_recall=evidence_ddi_recall,
             evidence_full_hit_rate=evidence_full_hit_rate,
             evidence_zero_hit_rate=evidence_zero_hit_rate,
+            evidence_ddi_precision=evidence_ddi_precision,
+            evidence_ddi_f1=evidence_ddi_f1,
+            context_noise_ratio=context_noise_ratio,
+            negative_clean_context_rate=negative_clean_context_rate,
             entity_linking_rate=linking_rate,
             unresolved_entity_rate=unresolved_rate,
             true_verified_negative_rate=true_verified_neg_rate,
             total_gt_pairs=total_gt_pairs,
             retrieved_gt_pairs=retrieved_gt_pairs,
+            total_retrieved_pairs=total_retrieved_pairs,
+            distractor_retrieved_pairs=distractor_retrieved_pairs,
             full_hit_queries=full_hit_count,
             zero_hit_queries=zero_hit_count,
+            clean_negative_queries=clean_negative_queries,
         )

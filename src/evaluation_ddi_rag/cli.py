@@ -1033,6 +1033,24 @@ def cmd_export_human_audit(args: argparse.Namespace) -> int:
 
     n = args.n_samples if hasattr(args, "n_samples") and args.n_samples else args.n
 
+    judge_records = None
+    if getattr(args, "judge_checkpoint", None):
+        loaded_judge = load_judge_records(args.judge_checkpoint)
+        judge_records = loaded_judge.records
+
+    exclude_pairs: set[tuple[str, str]] | None = None
+    if getattr(args, "exclude_key_file", None):
+        exclude_path = Path(args.exclude_key_file)
+        if exclude_path.is_file():
+            prev_key = json.loads(exclude_path.read_text(encoding="utf-8"))
+            exclude_pairs = {
+                (str(meta["system_name"]), str(meta["query_id"]))
+                for meta in prev_key.values()
+                if isinstance(meta, dict)
+                and "system_name" in meta
+                and "query_id" in meta
+            }
+
     export_human_audit_csv(
         items=items,
         system_runs=system_runs,
@@ -1041,6 +1059,10 @@ def cmd_export_human_audit(args: argparse.Namespace) -> int:
         normalizer=normalizer,
         n_samples=n,
         seed=args.seed,
+        judge_records=judge_records,
+        min_judge_hallucination=getattr(args, "min_judge_hallucination", 20),
+        min_judge_consistency_fail=getattr(args, "min_judge_consistency_fail", 12),
+        exclude_pairs=exclude_pairs,
     )
     print(f"[INFO] Exported {n} blinded samples -> {out_csv.resolve()}")
     print(f"[INFO] Unblinding key saved to -> {key_file.resolve()}")
@@ -1649,6 +1671,30 @@ def build_parser() -> argparse.ArgumentParser:
         type=int,
         default=42,
         help="Random seed for blinded sampling",
+    )
+    audit_parser.add_argument(
+        "--judge-checkpoint",
+        type=str,
+        default=None,
+        help="Optional judge_eval.jsonl path to enable outcome-stratified sampling (guarantees rare hal=1 / con=0 coverage)",
+    )
+    audit_parser.add_argument(
+        "--min-judge-hallucination",
+        type=int,
+        default=20,
+        help="Target minimum samples from Judge extrinsic_hallucination==1 stratum (when --judge-checkpoint is set)",
+    )
+    audit_parser.add_argument(
+        "--min-judge-consistency-fail",
+        type=int,
+        default=12,
+        help="Target minimum samples from Judge json_consistency==0 stratum (when --judge-checkpoint is set)",
+    )
+    audit_parser.add_argument(
+        "--exclude-key-file",
+        type=str,
+        default=None,
+        help="Optional prior human_audit.key.json whose (system_name, query_id) pairs will be excluded (prevents pilot overlap)",
     )
     audit_parser.add_argument(
         "--env-file",

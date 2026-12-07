@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from pathlib import Path
+
 from evaluation_ddi_rag.loaders.buffer import KnowledgeBuffer
 
 
@@ -208,3 +210,128 @@ def test_knowledge_buffer_surface_profile_and_pin_brand_isolation(
     prof_bnt = knowledge_buffer.get_surface_profile("2468230")
     for b in prof_bnt.brands:
         assert "Mnexspike" not in b
+
+
+def test_solid_loader_protocols_and_builder_di(tmp_path: Path) -> None:
+    """Verify SOLID protocol conformance, CompositeDrugNameResolver, and KnowledgeBufferBuilder DI."""
+    from evaluation_ddi_rag.config import DatasetConfig
+    from evaluation_ddi_rag.loaders import (
+        CompositeDrugNameResolver,
+        DDIDatasetLoader,
+        DDILoaderResult,
+        DDInterDatasetLoader,
+        DrugNameResolver,
+        K2ProductCapWindowPolicy,
+        KnowledgeBufferBuilder,
+        KnowledgeBufferStats,
+        ReferenceConceptsLoader,
+        ReferenceConceptsResult,
+        RxNormReferenceConceptsLoader,
+        RxNormResolverLoader,
+        RxNormSynonymPolicy,
+        SubstanceConcept,
+        SubstanceResolverLoader,
+        SubstanceResolverResult,
+        SurfaceWindowPolicy,
+        SynonymSurfacePolicy,
+    )
+    from evaluation_ddi_rag.models import CategorySeverity
+
+    # 1. Runtime protocol conformance checks
+    assert isinstance(RxNormResolverLoader(), SubstanceResolverLoader)
+    assert isinstance(RxNormReferenceConceptsLoader(), ReferenceConceptsLoader)
+    assert isinstance(DDInterDatasetLoader(), DDIDatasetLoader)
+    assert isinstance(RxNormSynonymPolicy(), SynonymSurfacePolicy)
+    assert isinstance(K2ProductCapWindowPolicy(), SurfaceWindowPolicy)
+
+    # 2. CompositeDrugNameResolver precedence (canonical concept wins over synonym)
+    resolver = CompositeDrugNameResolver(
+        rxcui_substance_resolver={"warfarin": "11289"},
+        synonym_ref_loader={"warfarin": "99999", "coumadin-syn": "11289"},
+    )
+    assert isinstance(resolver, DrugNameResolver)
+    assert resolver.resolve("warfarin") == "11289"
+    assert resolver.resolve("coumadin-syn") == "11289"
+    assert resolver.resolve("unknown") is None
+
+    # 3. KnowledgeBufferBuilder dependency injection with stub loaders (zero disk I/O)
+    class _StubResolverLoader:
+        def load(self, config: DatasetConfig) -> SubstanceResolverResult:
+            return SubstanceResolverResult(
+                substance_loader={"11289", "1191"},
+                rxcui_substance_resolver={"warfarin": "11289", "aspirin": "1191"},
+                synonym_ref_loader={},
+                synonym_ref_concept={"11289": ["warfarin sodium"]},
+                rxcui_to_substance_concept={
+                    "11289": SubstanceConcept("warfarin", "IN"),
+                    "1191": SubstanceConcept("aspirin", "IN"),
+                },
+                pin_to_in_rxcui={},
+                in_to_pin_rxcuis={},
+            )
+
+    class _StubConceptsLoader:
+        def load(
+            self,
+            config: DatasetConfig,
+            resolver_result: SubstanceResolverResult,
+        ) -> ReferenceConceptsResult:
+            return ReferenceConceptsResult(
+                precise_ref_concept={},
+                brand_ref_concept={"11289": ["Coumadin"]},
+                product_ref_concept={"11289": ["Coumadin 5 MG Oral Tablet"]},
+                single_in_brands={"Coumadin"},
+                single_pin_brands=set(),
+                brand_rxcui_to_in={"202421": "11289"},
+                homogeneous_brands={"Coumadin"},
+                capped_brand_ref_concept={"11289": ["Coumadin"]},
+                capped_product_ref_concept={"11289": ["Coumadin 5 MG Oral Tablet"]},
+            )
+
+    class _StubDDILoader:
+        def load(
+            self,
+            config: DatasetConfig,
+            resolver: DrugNameResolver,
+        ) -> DDILoaderResult:
+            cui_a = resolver.resolve("warfarin")
+            cui_b = resolver.resolve("aspirin")
+            assert cui_a == "11289" and cui_b == "1191"
+            return DDILoaderResult(
+                ddi_loader={
+                    ("1191", "11289"): [
+                        CategorySeverity("A", "Alimentary", "Major")
+                    ]
+                },
+                unresolved_ddi_loader={},
+                total_raw_rows=1,
+                resolved_rows=1,
+                unresolved_rows=0,
+            )
+
+    for fname in ("in.csv", "pin.csv", "in_syn.csv", "pin_syn.csv", "bp.csv"):
+        (tmp_path / fname).touch()
+
+    cfg = DatasetConfig(
+        rxnorm_ingredients=tmp_path / "in.csv",
+        rxnorm_precise_ingredient=tmp_path / "pin.csv",
+        rxnorm_ingredient_synonyms=tmp_path / "in_syn.csv",
+        rxnorm_precise_ingredient_synonyms=tmp_path / "pin_syn.csv",
+        rxnorm_brand_products=tmp_path / "bp.csv",
+        ddi_inter_dataset=tmp_path,
+        product_cap=10,
+    )
+    buf = KnowledgeBufferBuilder(
+        resolver_loader=_StubResolverLoader(),
+        concepts_loader=_StubConceptsLoader(),
+        ddi_loader=_StubDDILoader(),
+    ).build(cfg)
+
+    assert buf.pin_to_in_rxcui["202421"] == "11289"
+    assert buf.brand_ref_concept["11289"] == ("Coumadin",)
+    assert buf.capped_brand_ref_concept == {"11289": ("Coumadin",)}
+    stats = KnowledgeBufferStats.compute_summary(buf)
+    assert stats == buf.summary()
+    assert stats["in_substances"] == 2
+    assert stats["in_in_pairs"] == 1
+

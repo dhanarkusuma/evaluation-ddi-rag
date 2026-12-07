@@ -1,0 +1,255 @@
+{
+  "n_annotated": 50,
+  "hallucination_agreement_pct": 84.0,
+  "hallucination_cohen_kappa": 0.6875,
+  "hallucination_gwet_ac1": 0.6805,
+  "hallucination_pabak": 0.68,
+  "consistency_agreement_pct": 88.0,
+  "consistency_cohen_kappa": 0.5082,
+  "consistency_gwet_ac1": 0.8419,
+  "consistency_pabak": 0.76,
+  "hallucination_details": {
+    "n": 50,
+    "agreement_pct": 84.0,
+    "cohen_kappa": 0.6875,
+    "degenerate_zero_variance": false,
+    "gwet_ac1": 0.6805,
+    "pabak": 0.68,
+    "prevalence_index": 0.04,
+    "bias_index": 0.16,
+    "confusion": {
+      "tp": 20,
+      "tn": 22,
+      "fp": 0,
+      "fn": 8
+    },
+    "positive_class": 1,
+    "judge_precision": 1.0,
+    "judge_recall": 0.7143,
+    "judge_specificity": 1.0,
+    "judge_f1": 0.8333,
+    "human_positive_rate_pct": 56.0,
+    "judge_positive_rate_pct": 40.0
+  },
+  "consistency_details": {
+    "n": 50,
+    "agreement_pct": 88.0,
+    "cohen_kappa": 0.5082,
+    "degenerate_zero_variance": false,
+    "gwet_ac1": 0.8419,
+    "pabak": 0.76,
+    "prevalence_index": 0.72,
+    "bias_index": 0.08,
+    "confusion": {
+      "tp": 4,
+      "tn": 40,
+      "fp": 5,
+      "fn": 1
+    },
+    "positive_class": 0,
+    "judge_precision": 0.4444,
+    "judge_recall": 0.8,
+    "judge_specificity": 0.8889,
+    "judge_f1": 0.5714,
+    "human_positive_rate_pct": 10.0,
+    "judge_positive_rate_pct": 18.0
+  },
+  "per_system": {
+    "hybrid_k2_5_3": {
+      "n_annotated": 17,
+      "hallucination": {
+        "n": 17,
+        "agreement_pct": 76.47,
+        "cohen_kappa": 0.5526,
+        "degenerate_zero_variance": false,
+        "gwet_ac1": 0.531,
+        "pabak": 0.5294,
+        "prevalence_index": 0.0588,
+        "bias_index": 0.2353,
+        "confusion": {
+          "tp": 6,
+          "tn": 7,
+          "fp": 0,
+          "fn": 4
+        },
+        "positive_class": 1,
+        "judge_precision": 1.0,
+        "judge_recall": 0.6,
+        "judge_specificity": 1.0,
+        "judge_f1": 0.75,
+        "human_positive_rate_pct": 58.82,
+        "judge_positive_rate_pct": 35.29
+      },
+      "consistency": {
+        "n": 17,
+        "agreement_pct": 88.24,
+        "cohen_kappa": 0.4516,
+        "degenerate_zero_variance": false,
+        "gwet_ac1": 0.8515,
+        "pabak": 0.7647,
+        "prevalence_index": 0.7647,
+        "bias_index": 0.1176,
+        "confusion": {
+          "tp": 1,
+          "tn": 14,
+          "fp": 2,
+          "fn": 0
+        },
+        "positive_class": 0,
+        "judge_precision": 0.3333,
+        "judge_recall": 1.0,
+        "judge_specificity": 0.875,
+        "judge_f1": 0.5,
+        "human_positive_rate_pct": 5.88,
+        "judge_positive_rate_pct": 17.65
+      }
+    },
+    "hybrid_k2_8_6": {
+      "n_annotated": 17,
+      "hallucination": {
+        "n": 17,
+        "agreement_pct": 82.35,
+        "cohen_kappa": 0.6577,
+        "degenerate_zero_variance": false,
+        "gwet_ac1": 0.6471,
+        "pabak": 0.6471,
+        "prevalence_index": 0.0,
+        "bias_index": 0.1765,
+        "confusion": {
+          "tp": 7,
+          "tn": 7,
+          "fp": 0,
+          "fn": 3
+        },
+        "positive_class": 1,
+        "judge_precision": 1.0,
+        "judge_recall": 0.7,
+        "judge_specificity": 1.0,
+        "judge_f1": 0.8235,
+        "human_positive_rate_pct": 58.82,
+        "judge_positive_rate_pct": 41.18
+      },
+      "consistency": {
+        "n": 17,
+        "agreement_pct": 88.24,
+        "cohen_kappa": 0.5952,
+        "degenerate_zero_variance": false,
+        "gwet_ac1": 0.8341,
+        "pabak": 0.7647,
+        "prevalence_index": 0.6471,
+        "bias_index": 0.0,
+        "confusion": {
+          "tp": 2,
+          "tn": 13,
+          "fp": 1,
+          "fn": 1
+        },
+        "positive_class": 0,
+        "judge_precision": 0.6667,
+        "judge_recall": 0.6667,
+        "judge_specificity": 0.9286,
+        "judge_f1": 0.6667,
+        "human_positive_rate_pct": 17.65,
+        "judge_positive_rate_pct": 17.65
+      }
+    },
+    "kg_ddi": {
+      "n_annotated": 16,
+      "hallucination": {
+        "n": 16,
+        "agreement_pct": 93.75,
+        "cohen_kappa": 0.875,
+        "degenerate_zero_variance": false,
+        "gwet_ac1": 0.8755,
+        "pabak": 0.875,
+        "prevalence_index": 0.0625,
+        "bias_index": 0.0625,
+        "confusion": {
+          "tp": 7,
+          "tn": 8,
+          "fp": 0,
+          "fn": 1
+        },
+        "positive_class": 1,
+        "judge_precision": 1.0,
+        "judge_recall": 0.875,
+        "judge_specificity": 1.0,
+        "judge_f1": 0.9333,
+        "human_positive_rate_pct": 50.0,
+        "judge_positive_rate_pct": 43.75
+      },
+      "consistency": {
+        "n": 16,
+        "agreement_pct": 87.5,
+        "cohen_kappa": 0.4483,
+        "degenerate_zero_variance": false,
+        "gwet_ac1": 0.84,
+        "pabak": 0.75,
+        "prevalence_index": 0.75,
+        "bias_index": 0.125,
+        "confusion": {
+          "tp": 1,
+          "tn": 13,
+          "fp": 2,
+          "fn": 0
+        },
+        "positive_class": 0,
+        "judge_precision": 0.3333,
+        "judge_recall": 1.0,
+        "judge_specificity": 0.8667,
+        "judge_f1": 0.5,
+        "human_positive_rate_pct": 6.25,
+        "judge_positive_rate_pct": 18.75
+      }
+    }
+  },
+  "population_weighted": {
+    "method": "inverse_probability_weighting",
+    "hallucination": {
+      "n": 50,
+      "agreement_pct": 79.15,
+      "cohen_kappa": 0.4117,
+      "degenerate_zero_variance": false,
+      "gwet_ac1": 0.6877,
+      "pabak": 0.5831,
+      "prevalence_index": 0.5786,
+      "bias_index": 0.2085,
+      "confusion": {
+        "tp": 20,
+        "tn": 22,
+        "fp": 0,
+        "fn": 8
+      },
+      "positive_class": 1,
+      "judge_precision": 1.0,
+      "judge_recall": 0.3381,
+      "judge_specificity": 1.0,
+      "judge_f1": 0.5053,
+      "human_positive_rate_pct": 31.49,
+      "judge_positive_rate_pct": 10.65
+    },
+    "consistency": {
+      "n": 50,
+      "agreement_pct": 95.55,
+      "cohen_kappa": 0.254,
+      "degenerate_zero_variance": false,
+      "gwet_ac1": 0.9527,
+      "pabak": 0.911,
+      "prevalence_index": 0.9387,
+      "bias_index": 0.0236,
+      "confusion": {
+        "tp": 4,
+        "tn": 40,
+        "fp": 5,
+        "fn": 1
+      },
+      "positive_class": 0,
+      "judge_precision": 0.4444,
+      "judge_recall": 0.1975,
+      "judge_specificity": 0.9891,
+      "judge_f1": 0.2735,
+      "human_positive_rate_pct": 4.24,
+      "judge_positive_rate_pct": 1.89
+    }
+  }
+}

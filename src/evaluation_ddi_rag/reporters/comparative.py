@@ -45,12 +45,16 @@ class TelemetryStats:
     avg_tokens: float
     p50_tokens: float
     p95_tokens: float
+    p50_retrieval_latency_ms: float = 0.0
+    p95_retrieval_latency_ms: float = 0.0
 
     def to_dict(self) -> dict[str, Any]:
         return {
             "avg_latency_ms": round(self.avg_latency_ms, 2),
             "p50_latency_ms": round(self.p50_latency_ms, 2),
             "p95_latency_ms": round(self.p95_latency_ms, 2),
+            "p50_retrieval_latency_ms": round(self.p50_retrieval_latency_ms, 2),
+            "p95_retrieval_latency_ms": round(self.p95_retrieval_latency_ms, 2),
             "avg_tokens": round(self.avg_tokens, 1),
             "p50_tokens": round(self.p50_tokens, 1),
             "p95_tokens": round(self.p95_tokens, 1),
@@ -58,11 +62,12 @@ class TelemetryStats:
 
 
 def compute_telemetry_stats(runs: Sequence[QARunOutput]) -> TelemetryStats:
-    """Compute Avg, P50, and P95 for end-to-end latency and prompt tokens."""
+    """Compute Avg, P50, and P95 for end-to-end latency, retrieval latency, and prompt tokens."""
     if not runs:
-        return TelemetryStats(0.0, 0.0, 0.0, 0.0, 0.0, 0.0)
+        return TelemetryStats(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0)
 
     latencies = [r.telemetry.end_to_end_latency_ms for r in runs]
+    ret_latencies = [r.telemetry.retrieval_latency_ms for r in runs]
     tokens = [float(r.telemetry.prompt_tokens) for r in runs]
 
     return TelemetryStats(
@@ -72,6 +77,8 @@ def compute_telemetry_stats(runs: Sequence[QARunOutput]) -> TelemetryStats:
         avg_tokens=sum(tokens) / len(tokens),
         p50_tokens=_percentile(tokens, 50.0),
         p95_tokens=_percentile(tokens, 95.0),
+        p50_retrieval_latency_ms=_percentile(ret_latencies, 50.0),
+        p95_retrieval_latency_ms=_percentile(ret_latencies, 95.0),
     )
 
 
@@ -482,6 +489,33 @@ class ComparativeReporter:
                 f"| {telem.get('avg_tokens', 0.0):.1f} "
                 f"| {telem.get('p95_latency_ms', 0.0):.1f} |"
             )
+
+        # Layer 1 Pure Pre-LLM Retrieval Quality (Signal-to-Noise & Coverage)
+        if overall:
+            lines.extend([
+                "",
+                "### 1a. Pure Retrieval Quality (Pre-LLM Signal-to-Noise & Coverage)",
+                "",
+                "| System | Evidence Recall ↑ | Full-Query Hit@All ↑ | Evidence Precision ↑ | Evidence F1 ↑ | Context Noise Ratio ↓ | Neg. Clean Context ↑ | Avg Tokens | Ret. P50 (ms) | Ret. P95 (ms) |",
+                "|---|---|---|---|---|---|---|---|---|---|",
+            ])
+            for sys_name, data in overall.items():
+                ev = data.get("evidence", {})
+                telem = data.get("telemetry", {})
+                neg_clean = ev.get("negative_clean_context_rate")
+                neg_clean_str = f"{neg_clean * 100:.1f}%" if neg_clean is not None else "N/A"
+                lines.append(
+                    f"| **{sys_name}** "
+                    f"| {ev.get('evidence_ddi_recall', 0.0) * 100:.2f}% "
+                    f"| {ev.get('evidence_full_hit_rate', 0.0) * 100:.2f}% "
+                    f"| {ev.get('evidence_ddi_precision', 0.0) * 100:.2f}% "
+                    f"| {ev.get('evidence_ddi_f1', 0.0):.4f} "
+                    f"| {ev.get('context_noise_ratio', 0.0) * 100:.2f}% "
+                    f"| {neg_clean_str} "
+                    f"| {telem.get('avg_tokens', 0.0):.1f} "
+                    f"| {telem.get('p50_retrieval_latency_ms', 0.0):.1f} "
+                    f"| {telem.get('p95_retrieval_latency_ms', 0.0):.1f} |"
+                )
 
         # Layer 3 Blind Judge & KG Pre-LLM Diagnostics
         any_judge = any("judge" in d for d in overall.values())

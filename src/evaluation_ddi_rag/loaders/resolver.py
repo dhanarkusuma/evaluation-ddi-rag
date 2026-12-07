@@ -2,36 +2,24 @@ from __future__ import annotations
 
 import ast
 import csv
-import re
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
+from evaluation_ddi_rag.loaders.normalization import normalize_name
+from evaluation_ddi_rag.loaders.protocols import SynonymSurfacePolicy
 from evaluation_ddi_rag.models import SubstanceTTY
 
+if TYPE_CHECKING:
+    from evaluation_ddi_rag.config import DatasetConfig
 
-def normalize_name(name: str | None) -> str:
-    """Normalize drug or ingredient name deterministically (aligned with kg-ddi-qa & ddi-rag).
-
-    Steps:
-    1. Handle None, empty strings, and literal 'nan'.
-    2. Lowercase all characters.
-    3. Collapse internal whitespace runs into a single space.
-    4. Strip leading/trailing whitespace and trailing dots.
-    """
-    if name is None:
-        return ""
-    text = str(name).strip()
-    if not text or text.lower() == "nan":
-        return ""
-    text = text.lower()
-    text = re.sub(r"\s+", " ", text)
-    return text.strip(". \t\r\n")
+_RXNORM_SOURCE_TOKENS = frozenset({"rxnorm", "rxnav_rxnorm"})
 
 
 def _is_rxnorm_source(source: str) -> bool:
     """Return True when a synonym provenance label represents RXNORM / RxNav_RXNORM."""
-    return source.strip().lower() in {"rxnorm", "rxnav_rxnorm"}
+    return source.strip().lower() in _RXNORM_SOURCE_TOKENS
 
 
 def _extract_alias_sources(raw_sources: Any) -> list[str]:
@@ -61,6 +49,354 @@ class SubstanceResolverResult:
     in_to_pin_rxcuis: dict[str, list[str]]
 
 
+class CompositeDrugNameResolver:
+    """Resolves lowercased drug names using canonical concepts first, then synonyms."""
+
+    def __init__(
+        self,
+        rxcui_substance_resolver: Mapping[str, str],
+        synonym_ref_loader: Mapping[str, str],
+    ) -> None:
+        self._rxcui_substance_resolver = rxcui_substance_resolver
+        self._synonym_ref_loader = synonym_ref_loader
+
+    def resolve(self, lower_name: str) -> str | None:
+        """Resolve a lowercased drug or alias name to its origin RxCUI."""
+        return self._rxcui_substance_resolver.get(
+            lower_name
+        ) or self._synonym_ref_loader.get(lower_name)
+
+
+@dataclass(frozen=True, slots=True)
+class RxNormSynonymPolicy:
+    """Default provenance-filtering and deterministic capping policy for surface synonyms."""
+
+    only_rxnorm: bool = True
+    alias_cap: int | None = 10
+
+    def is_allowed(
+        self,
+        alias_name: str,
+        canonical_norm: str,
+        sources: Sequence[str],
+    ) -> bool:
+        """Return True iff `alias_name` passes normalization, deduplication, and provenance checks."""
+        norm_alias = normalize_name(alias_name)
+        if not norm_alias or norm_alias == canonical_norm:
+            return False
+        return not self.only_rxnorm or any(_is_rxnorm_source(s) for s in sources)
+
+    def finalize(self, aliases: Sequence[str]) -> list[str]:
+        """Sort aliases deterministically and apply optional `alias_cap` truncation."""
+        sorted_names = sorted(
+            aliases, key=lambda s: (normalize_name(s), s.lower())
+        )
+        if self.alias_cap is not None and self.alias_cap > 0:
+            return sorted_names[: self.alias_cap]
+        return sorted_names
+
+
+class SubstanceCatalogLoader:
+    """Loads canonical IN and PIN substance tables from RxNorm CSV files."""
+
+    def load(
+        self,
+        ingredients_path: Path,
+        precise_ingredients_path: Path,
+    ) -> tuple[
+        set[str],
+        dict[str, str],
+        dict[str, SubstanceConcept],
+        dict[str, str],
+        dict[str, list[str]],
+    ]:
+        """Load canonical IN and PIN substances, preserving IN precedence on name collisions."""
+        substance_loader: set[str] = set()
+        rxcui_substance_resolver: dict[str, str] = {}
+        rxcui_to_substance_concept: dict[str, SubstanceConcept] = {}
+        pin_to_in_rxcui: dict[str, str] = {}
+        in_to_pin_rxcuis: dict[str, list[str]] = {}
+
+        self._load_ingredients(
+            ingredients_path,
+            substance_loader=substance_loader,
+            rxcui_substance_resolver=rxcui_substance_resolver,
+            rxcui_to_substance_concept=rxcui_to_substance_concept,
+        )
+        self._load_precise_ingredients(
+            precise_ingredients_path,
+            substance_loader=substance_loader,
+            rxcui_substance_resolver=rxcui_substance_resolver,
+            rxcui_to_substance_concept=rxcui_to_substance_concept,
+            pin_to_in_rxcui=pin_to_in_rxcui,
+            in_to_pin_rxcuis=in_to_pin_rxcuis,
+        )
+
+        return (
+            substance_loader,
+            rxcui_substance_resolver,
+            rxcui_to_substance_concept,
+            pin_to_in_rxcui,
+            in_to_pin_rxcuis,
+        )
+
+    @staticmethod
+    def _load_ingredients(
+        ingredients_path: Path,
+        *,
+        substance_loader: set[str],
+        rxcui_substance_resolver: dict[str, str],
+        rxcui_to_substance_concept: dict[str, SubstanceConcept],
+    ) -> None:
+        with open(ingredients_path, "r", encoding="utf-8") as f:
+            for row in csv.DictReader(f):
+                rx_cui = row["rx_cui"].strip()
+                name = row["name"].strip()
+
+                substance_loader.add(rx_cui)
+                rxcui_to_substance_concept[rx_cui] = SubstanceConcept(name, "IN")
+                rxcui_substance_resolver[name.lower()] = rx_cui
+
+    @staticmethod
+    def _load_precise_ingredients(
+        precise_ingredients_path: Path,
+        *,
+        substance_loader: set[str],
+        rxcui_substance_resolver: dict[str, str],
+        rxcui_to_substance_concept: dict[str, SubstanceConcept],
+        pin_to_in_rxcui: dict[str, str],
+        in_to_pin_rxcuis: dict[str, list[str]],
+    ) -> None:
+        with open(precise_ingredients_path, "r", encoding="utf-8") as f:
+            for row in csv.DictReader(f):
+                rx_cui = row["rxcui"].strip()
+                in_cui = row["rxcui_ingredient"].strip()
+                name = row["name"].strip()
+
+                substance_loader.add(rx_cui)
+                rxcui_to_substance_concept[rx_cui] = SubstanceConcept(name, "PIN")
+                pin_to_in_rxcui[rx_cui] = in_cui
+                in_to_pin_rxcuis.setdefault(in_cui, []).append(rx_cui)
+                # Direct IN takes precedence over PIN for identical lowercased concept names
+                rxcui_substance_resolver.setdefault(name.lower(), rx_cui)
+
+
+class SynonymIndexLoader:
+    """Loads build-time synonym resolution maps and policy-filtered surface alias pools."""
+
+    def __init__(self, policy: SynonymSurfacePolicy | None = None) -> None:
+        self._policy: SynonymSurfacePolicy = (
+            policy if policy is not None else RxNormSynonymPolicy()
+        )
+
+    def load(
+        self,
+        ingredient_synonyms_path: Path,
+        precise_ingredient_synonyms_path: Path,
+        rxcui_to_substance_concept: Mapping[str, SubstanceConcept],
+    ) -> tuple[dict[str, str], dict[str, list[str]]]:
+        """Load IN then PIN synonyms, separating unfiltered resolution from filtered sampling."""
+        synonym_ref_loader: dict[str, str] = {}
+        raw_concept_aliases: dict[str, list[str]] = {}
+        seen_aliases: dict[str, set[str]] = {}
+
+        # 1. Process IN synonyms first (so IN takes precedence in synonym_ref_loader)
+        self._process_file(
+            ingredient_synonyms_path,
+            is_pin=False,
+            rxcui_to_substance_concept=rxcui_to_substance_concept,
+            synonym_ref_loader=synonym_ref_loader,
+            raw_concept_aliases=raw_concept_aliases,
+            seen_aliases=seen_aliases,
+        )
+        # 2. Process PIN synonyms second
+        self._process_file(
+            precise_ingredient_synonyms_path,
+            is_pin=True,
+            rxcui_to_substance_concept=rxcui_to_substance_concept,
+            synonym_ref_loader=synonym_ref_loader,
+            raw_concept_aliases=raw_concept_aliases,
+            seen_aliases=seen_aliases,
+        )
+
+        synonym_ref_concept: dict[str, list[str]] = {}
+        for rx_cui, alias_names in raw_concept_aliases.items():
+            finalized = self._policy.finalize(alias_names)
+            if finalized:
+                synonym_ref_concept[rx_cui] = finalized
+
+        return synonym_ref_loader, synonym_ref_concept
+
+    def _process_file(
+        self,
+        file_path: Path,
+        *,
+        is_pin: bool,
+        rxcui_to_substance_concept: Mapping[str, SubstanceConcept],
+        synonym_ref_loader: dict[str, str],
+        raw_concept_aliases: dict[str, list[str]],
+        seen_aliases: dict[str, set[str]],
+    ) -> None:
+        with open(file_path, "r", encoding="utf-8") as f:
+            for row in csv.DictReader(f):
+                self._process_row(
+                    row,
+                    is_pin=is_pin,
+                    rxcui_to_substance_concept=rxcui_to_substance_concept,
+                    synonym_ref_loader=synonym_ref_loader,
+                    raw_concept_aliases=raw_concept_aliases,
+                    seen_aliases=seen_aliases,
+                )
+
+    def _process_row(
+        self,
+        row: Mapping[str, str],
+        *,
+        is_pin: bool,
+        rxcui_to_substance_concept: Mapping[str, SubstanceConcept],
+        synonym_ref_loader: dict[str, str],
+        raw_concept_aliases: dict[str, list[str]],
+        seen_aliases: dict[str, set[str]],
+    ) -> None:
+        rx_cui = row["rxcui"].strip()
+        substance = rxcui_to_substance_concept.get(rx_cui)
+        canonical_norm = (
+            normalize_name(row.get("name", ""))
+            if substance is None
+            else normalize_name(substance.name)
+        )
+
+        aliases_list = self._parse_aliases_literal(row["aliases"])
+        for alias_obj in aliases_list:
+            if not isinstance(alias_obj, dict):
+                continue
+            self._index_alias_entry(
+                alias_obj,
+                rx_cui=rx_cui,
+                is_pin=is_pin,
+                has_master_concept=substance is not None,
+                canonical_norm=canonical_norm,
+                synonym_ref_loader=synonym_ref_loader,
+                raw_concept_aliases=raw_concept_aliases,
+                seen_aliases=seen_aliases,
+            )
+
+    @staticmethod
+    def _parse_aliases_literal(raw_aliases: str) -> list[Any]:
+        cleaned = raw_aliases.strip()
+        if not cleaned:
+            return []
+        try:
+            parsed = ast.literal_eval(cleaned)
+        except (ValueError, SyntaxError):
+            return []
+        return parsed if isinstance(parsed, list) else []
+
+    def _index_alias_entry(
+        self,
+        alias_obj: Mapping[str, Any],
+        *,
+        rx_cui: str,
+        is_pin: bool,
+        has_master_concept: bool,
+        canonical_norm: str,
+        synonym_ref_loader: dict[str, str],
+        raw_concept_aliases: dict[str, list[str]],
+        seen_aliases: dict[str, set[str]],
+    ) -> None:
+        alias_name = str(alias_obj.get("name", "")).strip()
+        if not alias_name:
+            return
+        alias_lower = alias_name.lower()
+
+        # 1. Build-time resolution index: always unfiltered & uncapped (IN precedence)
+        if not is_pin:
+            synonym_ref_loader.setdefault(alias_lower, rx_cui)
+        elif alias_lower not in synonym_ref_loader:
+            synonym_ref_loader[alias_lower] = rx_cui
+
+        # 2. Surface sampling index: must exist in master IN/PIN concepts and pass policy
+        if not has_master_concept:
+            return
+
+        sources = _extract_alias_sources(alias_obj.get("source", []))
+        if not self._policy.is_allowed(alias_name, canonical_norm, sources):
+            return
+
+        norm_alias = normalize_name(alias_name)
+        seen = seen_aliases.setdefault(rx_cui, set())
+        if norm_alias not in seen:
+            seen.add(norm_alias)
+            raw_concept_aliases.setdefault(rx_cui, []).append(alias_name)
+
+
+class RxNormResolverLoader:
+    """Coordinates substance catalog and synonym index loading from `DatasetConfig`."""
+
+    def __init__(
+        self,
+        substance_loader: SubstanceCatalogLoader | None = None,
+        synonym_policy: SynonymSurfacePolicy | None = None,
+    ) -> None:
+        self._substance_loader = (
+            substance_loader if substance_loader is not None else SubstanceCatalogLoader()
+        )
+        self._synonym_policy = synonym_policy
+
+    def load(self, config: DatasetConfig) -> SubstanceResolverResult:
+        """Load substance and synonym resolver maps from `DatasetConfig`."""
+        policy = (
+            self._synonym_policy
+            if self._synonym_policy is not None
+            else RxNormSynonymPolicy(
+                only_rxnorm=config.only_rxnorm,
+                alias_cap=config.alias_cap,
+            )
+        )
+        return self.load_from_paths(
+            ingredients_path=config.rxnorm_ingredients,
+            precise_ingredients_path=config.rxnorm_precise_ingredient,
+            ingredient_synonyms_path=config.rxnorm_ingredient_synonyms,
+            precise_ingredient_synonyms_path=config.rxnorm_precise_ingredient_synonyms,
+            synonym_policy=policy,
+        )
+
+    def load_from_paths(
+        self,
+        *,
+        ingredients_path: Path,
+        precise_ingredients_path: Path,
+        ingredient_synonyms_path: Path,
+        precise_ingredient_synonyms_path: Path,
+        synonym_policy: SynonymSurfacePolicy,
+    ) -> SubstanceResolverResult:
+        """Load substance and synonym resolver maps from explicit CSV paths."""
+        (
+            substance_loader,
+            rxcui_substance_resolver,
+            rxcui_to_substance_concept,
+            pin_to_in_rxcui,
+            in_to_pin_rxcuis,
+        ) = self._substance_loader.load(ingredients_path, precise_ingredients_path)
+
+        synonym_loader = SynonymIndexLoader(policy=synonym_policy)
+        synonym_ref_loader, synonym_ref_concept = synonym_loader.load(
+            ingredient_synonyms_path,
+            precise_ingredient_synonyms_path,
+            rxcui_to_substance_concept,
+        )
+
+        return SubstanceResolverResult(
+            substance_loader=substance_loader,
+            rxcui_substance_resolver=rxcui_substance_resolver,
+            synonym_ref_loader=synonym_ref_loader,
+            synonym_ref_concept=synonym_ref_concept,
+            rxcui_to_substance_concept=rxcui_to_substance_concept,
+            pin_to_in_rxcui=pin_to_in_rxcui,
+            in_to_pin_rxcuis=in_to_pin_rxcuis,
+        )
+
+
 def load_substances_and_resolvers(
     ingredients_path: Path,
     precise_ingredients_path: Path,
@@ -76,45 +412,7 @@ def load_substances_and_resolvers(
     Returns:
         (substance_loader, rxcui_substance_resolver, rxcui_to_substance_concept, pin_to_in_rxcui, in_to_pin_rxcuis)
     """
-    substance_loader: set[str] = set()
-    rxcui_substance_resolver: dict[str, str] = {}
-    rxcui_to_substance_concept: dict[str, SubstanceConcept] = {}
-    pin_to_in_rxcui: dict[str, str] = {}
-    in_to_pin_rxcuis: dict[str, list[str]] = {}
-
-    # 1. Load canonical IN
-    with open(ingredients_path, "r", encoding="utf-8") as f:
-        reader = csv.DictReader(f)
-        for row in reader:
-            rx_cui = row["rx_cui"].strip()
-            name = row["name"].strip()
-
-            substance_loader.add(rx_cui)
-            rxcui_to_substance_concept[rx_cui] = SubstanceConcept(name, "IN")
-            rxcui_substance_resolver[name.lower()] = rx_cui
-
-    # 2. Load canonical PIN
-    with open(precise_ingredients_path, "r", encoding="utf-8") as f:
-        reader = csv.DictReader(f)
-        for row in reader:
-            rx_cui = row["rxcui"].strip()
-            in_cui = row["rxcui_ingredient"].strip()
-            name = row["name"].strip()
-
-            substance_loader.add(rx_cui)
-            rxcui_to_substance_concept[rx_cui] = SubstanceConcept(name, "PIN")
-            pin_to_in_rxcui[rx_cui] = in_cui
-            in_to_pin_rxcuis.setdefault(in_cui, []).append(rx_cui)
-            # Direct IN takes precedence over PIN for identical lowercased concept names
-            rxcui_substance_resolver.setdefault(name.lower(), rx_cui)
-
-    return (
-        substance_loader,
-        rxcui_substance_resolver,
-        rxcui_to_substance_concept,
-        pin_to_in_rxcui,
-        in_to_pin_rxcuis,
-    )
+    return SubstanceCatalogLoader().load(ingredients_path, precise_ingredients_path)
 
 
 def load_synonyms(
@@ -136,77 +434,12 @@ def load_synonyms(
        canonical-name duplicates via `normalize_name`, deduplicates per RxCUI by
        `normalize_name`, sorts deterministically, and truncates to `[:alias_cap]`.
     """
-    synonym_ref_loader: dict[str, str] = {}
-    raw_concept_aliases: dict[str, list[str]] = {}
-    seen_aliases: dict[str, set[str]] = {}
-
-    def _process_file(file_path: Path, is_pin: bool) -> None:
-        with open(file_path, "r", encoding="utf-8") as f:
-            reader = csv.DictReader(f)
-            for row in reader:
-                rx_cui = row["rxcui"].strip()
-                substance = rxcui_to_substance_concept.get(rx_cui)
-                canonical_norm = (
-                    normalize_name(row.get("name", ""))
-                    if substance is None
-                    else normalize_name(substance.name)
-                )
-
-                raw_aliases = row["aliases"].strip()
-                if not raw_aliases:
-                    continue
-                try:
-                    aliases_list = ast.literal_eval(raw_aliases)
-                except (ValueError, SyntaxError):
-                    continue
-
-                for alias_obj in aliases_list:
-                    if not isinstance(alias_obj, dict):
-                        continue
-                    alias_name = str(alias_obj.get("name", "")).strip()
-                    if not alias_name:
-                        continue
-                    alias_lower = alias_name.lower()
-
-                    # 1. Build-time resolution index: always unfiltered & uncapped (IN precedence)
-                    if not is_pin:
-                        synonym_ref_loader.setdefault(alias_lower, rx_cui)
-                    elif alias_lower not in synonym_ref_loader:
-                        synonym_ref_loader[alias_lower] = rx_cui
-
-                    # 2. Surface sampling index: must exist in master IN/PIN concepts
-                    if substance is None:
-                        continue
-
-                    norm_alias = normalize_name(alias_name)
-                    if not norm_alias or norm_alias == canonical_norm:
-                        continue
-
-                    sources = _extract_alias_sources(alias_obj.get("source", []))
-                    if only_rxnorm and not any(_is_rxnorm_source(s) for s in sources):
-                        continue
-
-                    seen = seen_aliases.setdefault(rx_cui, set())
-                    if norm_alias not in seen:
-                        seen.add(norm_alias)
-                        raw_concept_aliases.setdefault(rx_cui, []).append(alias_name)
-
-    # 1. Process IN synonyms first (so IN takes precedence in synonym_ref_loader)
-    _process_file(ingredient_synonyms_path, is_pin=False)
-    # 2. Process PIN synonyms second
-    _process_file(precise_ingredient_synonyms_path, is_pin=True)
-
-    synonym_ref_concept: dict[str, list[str]] = {}
-    for rx_cui, alias_names in raw_concept_aliases.items():
-        sorted_names = sorted(
-            alias_names, key=lambda s: (normalize_name(s), s.lower())
-        )
-        if alias_cap is not None and alias_cap > 0:
-            sorted_names = sorted_names[:alias_cap]
-        if sorted_names:
-            synonym_ref_concept[rx_cui] = sorted_names
-
-    return synonym_ref_loader, synonym_ref_concept
+    policy = RxNormSynonymPolicy(only_rxnorm=only_rxnorm, alias_cap=alias_cap)
+    return SynonymIndexLoader(policy=policy).load(
+        ingredient_synonyms_path,
+        precise_ingredient_synonyms_path,
+        rxcui_to_substance_concept,
+    )
 
 
 def load_resolver_buffer(
@@ -219,28 +452,11 @@ def load_resolver_buffer(
     alias_cap: int | None = 10,
 ) -> SubstanceResolverResult:
     """Convenience function loading all substance and synonym mappings."""
-    (
-        substance_loader,
-        rxcui_substance_resolver,
-        rxcui_to_substance_concept,
-        pin_to_in_rxcui,
-        in_to_pin_rxcuis,
-    ) = load_substances_and_resolvers(ingredients_path, precise_ingredients_path)
-
-    synonym_ref_loader, synonym_ref_concept = load_synonyms(
-        ingredient_synonyms_path,
-        precise_ingredient_synonyms_path,
-        rxcui_to_substance_concept,
-        only_rxnorm=only_rxnorm,
-        alias_cap=alias_cap,
-    )
-
-    return SubstanceResolverResult(
-        substance_loader=substance_loader,
-        rxcui_substance_resolver=rxcui_substance_resolver,
-        synonym_ref_loader=synonym_ref_loader,
-        synonym_ref_concept=synonym_ref_concept,
-        rxcui_to_substance_concept=rxcui_to_substance_concept,
-        pin_to_in_rxcui=pin_to_in_rxcui,
-        in_to_pin_rxcuis=in_to_pin_rxcuis,
+    policy = RxNormSynonymPolicy(only_rxnorm=only_rxnorm, alias_cap=alias_cap)
+    return RxNormResolverLoader().load_from_paths(
+        ingredients_path=ingredients_path,
+        precise_ingredients_path=precise_ingredients_path,
+        ingredient_synonyms_path=ingredient_synonyms_path,
+        precise_ingredient_synonyms_path=precise_ingredient_synonyms_path,
+        synonym_policy=policy,
     )

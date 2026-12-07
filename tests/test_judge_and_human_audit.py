@@ -180,3 +180,104 @@ def test_judge_429_rate_limiter_and_retry_after_parsing() -> None:
     # Verify JudgeConfig auto-defaults gpt-4o to 450,000 TPM when unset
     cfg = JudgeConfig.from_env(env_path=None)
     assert cfg.safety_margin == 0.85
+
+
+def test_outcome_stratified_human_audit_and_imbalance_metrics(tmp_path: Path) -> None:
+    import json
+
+    from evaluation_ddi_rag.runners.base import JudgeOutput
+
+    items: list[QABenchmarkItem] = []
+    run_outputs: list[QARunOutput] = []
+    judge_records: dict[str, dict[str, JudgeOutput]] = {"sys_a": {}}
+
+    for i in range(1, 31):
+        q_id = f"q_{i:04d}"
+        items.append(
+            QABenchmarkItem(
+                query_id=q_id,
+                base_group_id=f"bg_{i:04d}",
+                sampling_type="one_interaction",
+                topology="pair",
+                is_negative=False,
+                user_query=f"Check DDI for pair {i}",
+                entities=(
+                    EvalEntity("DrugA", "1191", "DrugA", "Canonical"),
+                    EvalEntity("DrugB", "11289", "DrugB", "Canonical"),
+                ),
+                ground_truth_interactions=(),
+            )
+        )
+        run_outputs.append(
+            QARunOutput(
+                query_id=q_id,
+                system_name="sys_a",
+                retrieved_context=f"Context {i}",
+                retrieved_pairs=[("1191", "11289")],
+                llm_output=LLMOutput(
+                    has_interaction=True,
+                    interactions=[],
+                    answer=f"Answer {i}",
+                ),
+            )
+        )
+        if i <= 4:
+            jo = JudgeOutput(extrinsic_hallucination=0, json_consistency=0, rationale="Inconsistent")
+        elif i <= 10:
+            jo = JudgeOutput(extrinsic_hallucination=1, json_consistency=1, rationale="Hallucinated")
+        else:
+            jo = JudgeOutput(extrinsic_hallucination=0, json_consistency=1, rationale="Clean")
+        judge_records["sys_a"][q_id] = jo
+
+    audit_csv = tmp_path / "stratified.csv"
+    key_file = tmp_path / "stratified.key.json"
+    export_human_audit_csv(
+        items=items,
+        system_runs={"sys_a": run_outputs},
+        out_csv_path=audit_csv,
+        key_file_path=key_file,
+        n_samples=12,
+        seed=101,
+        judge_records=judge_records,
+        min_judge_hallucination=4,
+        min_judge_consistency_fail=3,
+        exclude_pairs={("sys_a", "q_0030")},
+    )
+
+    key_map = json.loads(key_file.read_text(encoding="utf-8"))
+    assert len(key_map) == 12
+    assert all(m["query_id"] != "q_0030" for m in key_map.values())
+    strata = [m["judge_stratum"] for m in key_map.values()]
+    assert strata.count("JUDGE_CONSISTENCY_FAIL") == 3
+    assert strata.count("JUDGE_HALLUCINATION_ONLY") == 4
+    assert strata.count("JUDGE_CLEAN") == 5
+    assert all(m["sampling_weight"] > 0 for m in key_map.values())
+
+    # Simulate realistic human labels matching Judge on 11/12 (1 FP on hallucination)
+    with open(audit_csv, "r", encoding="utf-8") as f:
+        rows = list(csv.DictReader(f))
+    flipped = False
+    for row in rows:
+        meta = key_map[row["audit_id"]]
+        jo = judge_records[meta["system_name"]][meta["query_id"]]
+        h_hal = jo.extrinsic_hallucination
+        if h_hal == 1 and not flipped:
+            h_hal = 0
+            flipped = True
+        row["human_extrinsic_hallucination"] = str(h_hal)
+        row["human_json_consistency"] = str(jo.json_consistency)
+
+    with open(audit_csv, "w", newline="", encoding="utf-8") as f:
+        writer = csv.DictWriter(f, fieldnames=list(rows[0].keys()))
+        writer.writeheader()
+        writer.writerows(rows)
+
+    res = compute_human_audit_agreement(audit_csv, judge_records, key_file)
+    assert res["n_annotated"] == 12
+    assert res["hallucination_gwet_ac1"] is not None
+    assert res["hallucination_pabak"] is not None
+    assert res["consistency_cohen_kappa"] == 1.0
+    assert res["consistency_details"]["degenerate_zero_variance"] is False
+    assert "population_weighted" in res
+    assert "per_system" in res and "sys_a" in res["per_system"]
+

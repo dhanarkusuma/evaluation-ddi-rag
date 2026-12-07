@@ -202,8 +202,47 @@ def test_evidence_scorer(ddi_fetcher: DDIFetcher) -> None:
 
     metrics = evidence_scorer.score_run([pos_item], [out])
     assert metrics.evidence_ddi_recall == 1.0
+    assert metrics.evidence_ddi_precision == 1.0
+    assert metrics.evidence_ddi_f1 == 1.0
+    assert metrics.context_noise_ratio == 0.0
     assert metrics.evidence_full_hit_rate == 1.0
     assert metrics.evidence_zero_hit_rate == 0.0
+
+    # Distractor precision / noise ratio + negative clean context check
+    neg_item = QABenchmarkItem(
+        query_id="q_ev_neg",
+        base_group_id="g_ev_neg",
+        sampling_type="negative_interaction",
+        topology="pair",
+        is_negative=True,
+        user_query="Can drugX and drugY be combined?",
+        entities=(
+            EvalEntity("warfarin", "11289", "warfarin", "Canonical"),
+            EvalEntity("ibuprofen", "5640", "ibuprofen", "Canonical"),
+        ),
+        ground_truth_interactions=(),
+    )
+    noisy_pos_out = QARunOutput(
+        query_id="q_ev_01",
+        system_name="hybrid",
+        retrieved_context="evidence + distractors",
+        retrieved_pairs=[("1191", "11289"), ("1191", "5640"), ("11289", "5640")],
+    )
+    noisy_neg_out = QARunOutput(
+        query_id="q_ev_neg",
+        system_name="hybrid",
+        retrieved_context="distractor doc",
+        retrieved_pairs=[("1191", "5640")],
+    )
+    noisy_metrics = evidence_scorer.score_run(
+        [pos_item, neg_item], [noisy_pos_out, noisy_neg_out]
+    )
+    assert noisy_metrics.evidence_ddi_recall == 1.0
+    assert noisy_metrics.evidence_ddi_precision == 0.25
+    assert noisy_metrics.context_noise_ratio == 0.75
+    assert noisy_metrics.negative_clean_context_rate == 0.0
+    assert noisy_metrics.total_retrieved_pairs == 4
+    assert noisy_metrics.distractor_retrieved_pairs == 3
 
     # Regression test: extra intermediate KG nodes in linked_rxcuis must never push entity_linking_rate > 1.0
     kg_out = QARunOutput(
