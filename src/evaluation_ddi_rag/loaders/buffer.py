@@ -29,7 +29,10 @@ class KnowledgeBuffer:
     """Immutable in-memory knowledge store for RxNorm substances, surfaces, and DDInter pairs."""
 
     # ddi_loader requirement
+    # rxcui_substance_resolver {key: name, value: rxcui}
     rxcui_substance_resolver: dict[str, str]
+
+    # synonym_ref_loader {key: synonym_name, value: rxcui}
     synonym_ref_loader: dict[str, str]
 
     # ddi positive & ddi negative requirement
@@ -38,7 +41,9 @@ class KnowledgeBuffer:
     substance_loader: set[str]
 
     # surface_form requirement (immutable tuples, uncapped for normalizer/linker resolution)
+    # brand_ref_concept {key: ingredient RxCUI, values: list of brand names}
     brand_ref_concept: dict[str, tuple[str, ...]]
+    # product_ref_concept {key: pin/in RxCUI, values: list of product names}
     product_ref_concept: dict[str, tuple[str, ...]]
     precise_ref_concept: dict[str, tuple[str, ...]]
 

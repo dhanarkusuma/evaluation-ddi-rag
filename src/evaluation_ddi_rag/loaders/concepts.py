@@ -74,9 +74,17 @@ class _BrandProductAccumulator:
     homogeneous_brands: set[str] = field(default_factory=set)
     brand_rxcui_to_in: dict[str, str] = field(default_factory=dict)
 
+    # brand_in_sets: {key: brand_name, values: set of ingredients <composition>}
     brand_in_sets: dict[str, set[frozenset[str]]] = field(default_factory=dict)
+
+    # brand_in_sets: {key: brand_name, values: set of ingredients <composition>}
     brand_pin_sets: dict[str, set[frozenset[str]]] = field(default_factory=dict)
+
+    # brand_cui_in_sets: {key: brand (rxcui), values: set of ingredients <composition>}
     brand_cui_in_sets: dict[str, set[frozenset[str]]] = field(default_factory=dict)
+
+    # product_cui_in_sets: {key: product (rxcui), values: str of ingredient rxcui}
+    # only append when len(in_cuis) == 1
     product_cui_in_sets: dict[str, str] = field(default_factory=dict)
 
     seen_products: dict[str, set[str]] = field(default_factory=dict)
@@ -273,10 +281,7 @@ class BrandProductRefLoader:
     @staticmethod
     def _parse_row(row: Mapping[str, str]) -> _BrandProductRow:
         brand_cui = (
-            row.get("brand_rxcui")
-            or row.get("rx_cui")
-            or row.get("rxcui")
-            or ""
+            row.get("brand_rxcui") or row.get("rx_cui") or row.get("rxcui") or ""
         ).strip()
         brand_name = (row.get("brand_name") or row.get("name") or "").strip()
         product_cui = row.get("product_rxcui", "").strip()

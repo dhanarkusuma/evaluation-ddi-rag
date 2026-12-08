@@ -42,7 +42,10 @@ class DrugNormalizer:
         self.buffer = ddi_fetcher.buffer
         self.surface_index = surface_index
 
+        # _brand_lookup: {key: brand_name, value: rxcui ingredient}
         self._brand_lookup: dict[str, str] = {}
+
+        # _product_lookup: {key: product_name, value: rxcui ingredinet/pin}
         self._product_lookup: dict[str, str] = {}
         self._build_surface_tables()
 
@@ -116,7 +119,6 @@ class DrugNormalizer:
         direct = self._lookup_token(raw)
         if direct is not None:
             return direct
-
         # Check inner parenthetical/bracketed tokens first (often canonical name or RxCUI)
         for match in _PAREN_OR_BRACKET_RE.finditer(raw):
             inner_cui = self._lookup_token(match.group(1))
@@ -140,7 +142,9 @@ class DrugNormalizer:
             return None
         return (cui_a, cui_b) if cui_a < cui_b else (cui_b, cui_a)
 
-    def _resolve_ddi_keys(self, rxcui_a: str, rxcui_b: str) -> tuple[tuple[str, str], ...] | None:
+    def _resolve_ddi_keys(
+        self, rxcui_a: str, rxcui_b: str
+    ) -> tuple[tuple[str, str], ...] | None:
         """Resolve `(rxcui_a, rxcui_b)` via Rule 1 / Rule 2A / Rule 2B downward inheritance."""
         if rxcui_a == rxcui_b:
             return None
@@ -201,7 +205,9 @@ class DrugNormalizer:
         # 1. Direct match against sampled_rxcuis, effective_rxcuis, or resolved_ddi_rxcuis
         if cand_set == frozenset(gt.sampled_rxcuis):
             return True
-        if gt.effective_rxcuis is not None and cand_set == frozenset(gt.effective_rxcuis):
+        if gt.effective_rxcuis is not None and cand_set == frozenset(
+            gt.effective_rxcuis
+        ):
             return True
         if any(cand_set == frozenset(res_key) for res_key in gt.resolved_ddi_rxcuis):
             return True
@@ -270,7 +276,10 @@ class DrugNormalizer:
         """Check if a normalized predicted pair corresponds to a queried non-interacting pair."""
         cand_exact = frozenset(candidate_pair)
         cand_roots = frozenset(
-            (self.fetcher.root_in(candidate_pair[0]), self.fetcher.root_in(candidate_pair[1]))
+            (
+                self.fetcher.root_in(candidate_pair[0]),
+                self.fetcher.root_in(candidate_pair[1]),
+            )
         )
         for u, v in non_interacting_pairs:
             if cand_exact == frozenset((u, v)):
@@ -322,9 +331,7 @@ class DrugNormalizer:
         unmatched_preds = tuple(
             i for i in range(len(candidate_pairs)) if i not in used_preds
         )
-        unmatched_gts = tuple(
-            i for i in range(len(ground_truths)) if i not in used_gts
-        )
+        unmatched_gts = tuple(i for i in range(len(ground_truths)) if i not in used_gts)
         return PairAlignmentResult(
             matched_pairs=tuple(matched),
             unmatched_pred_indices=unmatched_preds,

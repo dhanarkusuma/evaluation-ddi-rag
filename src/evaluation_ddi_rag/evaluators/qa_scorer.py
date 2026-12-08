@@ -52,8 +52,7 @@ def compute_ordinal_weighted_kappa(
 
     k = len(_SEVERITY_ORDER)
     weights: list[list[float]] = [
-        [1.0 - ((i - j) ** 2) / ((k - 1) ** 2) for j in range(k)]
-        for i in range(k)
+        [1.0 - ((i - j) ** 2) / ((k - 1) ** 2) for j in range(k)] for i in range(k)
     ]
 
     observed: list[list[float]] = [[0.0] * k for _ in range(k)]
@@ -67,11 +66,7 @@ def compute_ordinal_weighted_kappa(
         row_sums[i] += 1.0
         col_sums[j] += 1.0
 
-    po = sum(
-        weights[i][j] * (observed[i][j] / n)
-        for i in range(k)
-        for j in range(k)
-    )
+    po = sum(weights[i][j] * (observed[i][j] / n) for i in range(k) for j in range(k))
 
     pe = sum(
         weights[i][j] * (row_sums[i] / n) * (col_sums[j] / n)
@@ -227,7 +222,9 @@ class QAScorer:
             )
 
             # 1. Query-level classification
-            is_gt_positive = not item.is_negative and len(item.ground_truth_interactions) > 0
+            is_gt_positive = (
+                not item.is_negative and len(item.ground_truth_interactions) > 0
+            )
             if is_gt_positive:
                 if pred_has_interaction:
                     tp_q += 1
@@ -251,8 +248,14 @@ class QAScorer:
             for pi in pred_items:
                 np = self.normalizer.normalize_pair(pi.drug_a, pi.drug_b)
                 if np is None:
-                    a = self.normalizer.resolve_drug(pi.drug_a) or str(pi.drug_a).strip().lower()
-                    b = self.normalizer.resolve_drug(pi.drug_b) or str(pi.drug_b).strip().lower()
+                    a = (
+                        self.normalizer.resolve_drug(pi.drug_a)
+                        or str(pi.drug_a).strip().lower()
+                    )
+                    b = (
+                        self.normalizer.resolve_drug(pi.drug_b)
+                        or str(pi.drug_b).strip().lower()
+                    )
                     if a and b and a != b:
                         np = (min(a, b), max(a, b))
                 if np is None:
@@ -276,7 +279,10 @@ class QAScorer:
             total_matched += q_matched
 
             # Exact Pair-Set Match (EM)
+            # q_fp = total unpredict pair
             q_fp = len(valid_pred_items) - q_matched
+
+            # q_fn = total unrevealed pair
             q_fn = len(item.ground_truth_interactions) - q_matched
             if q_fp == 0 and q_fn == 0:
                 exact_match_queries += 1
@@ -345,9 +351,7 @@ class QAScorer:
         p_prec = (total_matched / total_pred_pairs) if total_pred_pairs > 0 else 0.0
         p_rec = (total_matched / total_gt_pairs) if total_gt_pairs > 0 else 0.0
         p_f1 = (
-            (2.0 * p_prec * p_rec) / (p_prec + p_rec)
-            if (p_prec + p_rec) > 0
-            else 0.0
+            (2.0 * p_prec * p_rec) / (p_prec + p_rec) if (p_prec + p_rec) > 0 else 0.0
         )
         exact_match_em = (
             (exact_match_queries / total_queries) if total_queries > 0 else 0.0
