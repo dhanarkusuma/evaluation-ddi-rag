@@ -244,6 +244,7 @@ class QAScorer:
             )
             total_gt_pairs += len(item.ground_truth_interactions)
 
+            # dedup_preds_by_pair = {key: pair drug, value: LLMInteractionItem}
             dedup_preds_by_pair: dict[tuple[str, str], Any] = {}
             for pi in pred_items:
                 np = self.normalizer.normalize_pair(pi.drug_a, pi.drug_b)
@@ -279,10 +280,10 @@ class QAScorer:
             total_matched += q_matched
 
             # Exact Pair-Set Match (EM)
-            # q_fp = total unpredict pair
+            # q_fp = total miss predict from predicted pairs
             q_fp = len(valid_pred_items) - q_matched
 
-            # q_fn = total unrevealed pair
+            # q_fn = total unrevealed pair from ground truth
             q_fn = len(item.ground_truth_interactions) - q_matched
             if q_fp == 0 and q_fn == 0:
                 exact_match_queries += 1
@@ -290,12 +291,15 @@ class QAScorer:
             # Major FNR accounting
             for g_idx, gt in enumerate(item.ground_truth_interactions):
                 if gt.severity == "Major":
+                    # alignment.matched_pairs is tuple datatype (p_idx <predicted_index>, g_idx <ground_truth_index>)
+                    # The code below should check if the major ground truth pairs exist in the predicted pairs
                     was_matched = any(
                         gt_i == g_idx for _, gt_i in alignment.matched_pairs
                     )
                     if was_matched:
                         tp_major += 1
                     else:
+                        # total unrevealed major ground truth pairs increases
                         fn_major += 1
 
             # Attribute fidelity on aligned pairs
